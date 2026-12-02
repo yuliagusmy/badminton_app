@@ -51,6 +51,7 @@ export interface RoomSyncControls {
   roomCode: string | null
   revision: number
   status: SyncStatus
+  backend: 'vps' | 'vercel-blob' | null
   pendingCount: number
   lastSyncedAt: number | null
   syncError: string | null
@@ -70,6 +71,7 @@ export function useRoomSync(
   const initial = readRoomMeta()
   const [roomCode, setRoomCode] = useState<string | null>(initial?.code ?? null)
   const [revision, setRevision] = useState<number>(initial?.revision ?? 0)
+  const [backend, setBackend] = useState<'vps' | 'vercel-blob' | null>(null)
   const [pendingCount, setPendingCount] = useState<number>(initial?.pendingActions.length ?? 0)
   const [status, setStatus] = useState<SyncStatus>(() => {
     if (!initial) return 'local'
@@ -137,6 +139,8 @@ export function useRoomSync(
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ op: 'action', code, actions: batch }),
       })
+      const hdr = res.headers.get('x-sync-backend')
+      if (hdr === 'vps' || hdr === 'vercel-blob') setBackend(hdr)
 
       if (res.status === 404) {
         setSyncError(`Ruang ${code} tidak ditemukan di server.`)
@@ -185,6 +189,8 @@ export function useRoomSync(
       const res = await fetch(`/api/rooms?code=${encodeURIComponent(code)}&since=${revisionRef.current}`, {
         cache: 'no-store',
       })
+      const hdr = res.headers.get('x-sync-backend')
+      if (hdr === 'vps' || hdr === 'vercel-blob') setBackend(hdr)
       if (res.status === 404) {
         setSyncError(`Ruang ${code} tidak ditemukan.`)
         setStatus('error')
@@ -217,6 +223,8 @@ export function useRoomSync(
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ op: 'create', state: stateRef.current }),
       })
+      const hdr = res.headers.get('x-sync-backend')
+      if (hdr === 'vps' || hdr === 'vercel-blob') setBackend(hdr)
       if (!res.ok) {
         const errBody = (await res.json().catch(() => null)) as { message?: string } | null
         setSyncError(errBody?.message ?? 'Gagal membuat ruang sinkronisasi.')
@@ -251,6 +259,8 @@ export function useRoomSync(
         const res = await fetch(`/api/rooms?code=${encodeURIComponent(code)}`, {
           cache: 'no-store',
         })
+        const hdr = res.headers.get('x-sync-backend')
+        if (hdr === 'vps' || hdr === 'vercel-blob') setBackend(hdr)
         if (res.status === 404) {
           setSyncError(`Kode ruang "${code}" tidak ditemukan. Pastikan kode benar.`)
           setStatus(roomCodeRef.current ? 'connected' : 'local')
@@ -396,6 +406,7 @@ export function useRoomSync(
     roomCode,
     revision,
     status,
+    backend,
     pendingCount,
     lastSyncedAt,
     syncError,

@@ -1,4 +1,4 @@
-import type { CourtRule, FinishedMatch, Pair, Player } from '../state/types'
+import type { CourtRule, FinishedMatch, Pair, Player } from '../state/types.js'
 import { partnerKey } from './balance.js'
 import { pickBest } from './candidates.js'
 import { effectiveRule, guardViolations } from './guards.js'

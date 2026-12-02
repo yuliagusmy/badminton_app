@@ -1,4 +1,4 @@
-import type { CourtRule, Player } from '../state/types'
+import type { CourtRule, Player } from '../state/types.js'
 import { bestSplit, type Split } from './balance.js'
 import { effectiveRule, guardViolations } from './guards.js'
 

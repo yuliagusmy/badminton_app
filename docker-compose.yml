@@ -1,0 +1,16 @@
+services:
+  smashqueue-sync:
+    build:
+      context: .
+      dockerfile: Dockerfile.vps
+    container_name: smashqueue-sync
+    restart: unless-stopped
+    ports:
+      - "${VPS_PORT:-8787}:8787"
+    environment:
+      PORT: "8787"
+      DATA_DIR: "/app/data/rooms"
+      VPS_SYNC_SECRET: "${VPS_SYNC_SECRET:-}"
+    volumes:
+      - ./data:/app/data
+    mem_limit: 128m

@@ -1,4 +1,4 @@
-import type { CourtRule, Player } from '../state/types'
+import type { CourtRule, Player } from '../state/types.js'
 
 export type GuardRule = 'serious' | 'fun'
 

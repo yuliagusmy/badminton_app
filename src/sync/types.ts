@@ -1,4 +1,4 @@
-import type { AppState } from '../state/types'
+import type { AppState } from '../state/types.js'
 
 export const ROOM_CODE_REGEX = /^[A-Z2-9]{6}$/
 export const ROOM_STORAGE_KEY = 'smashqueue:room:v1'

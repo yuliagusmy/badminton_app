@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Play, CheckCircle2, AlertTriangle, Clock, ArrowLeftRight, XCircle } from 'lucide-react'
+import { Play, CheckCircle2, AlertTriangle, Clock, ArrowLeftRight, XCircle, Volume2 } from 'lucide-react'
 import type { AppState, Court, CourtId, Player } from '../../state/types'
 import type { Action } from '../../state/reducer'
 import { planMatchForCourt } from '../../state/plan'
 import { formatMatchTimer, queueOf } from '../../state/selectors'
+import { announceMatch } from '../../utils/announce'
 import { SkillBadge } from '../components/Badges'
 import { ModalSheet } from '../components/ModalSheet'
 import { useNow } from '../hooks/useNow'
@@ -272,13 +273,30 @@ function CourtCard({
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           {match && (
-            <span
-              className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-ink text-paper flex items-center gap-1"
-              title="Durasi set berjalan"
-            >
-              <Clock size={12} strokeWidth={2.5} />
-              <span>{formatMatchTimer(elapsedMs)}</span>
-            </span>
+            <>
+              <button
+                type="button"
+                onClick={() =>
+                  announceMatch(
+                    court.label,
+                    match.team_a.map((id) => playersMap.get(id)?.name ?? id),
+                    match.team_b.map((id) => playersMap.get(id)?.name ?? id),
+                  )
+                }
+                className="w-7 h-7 rounded bg-court/15 border border-court/40 text-court flex items-center justify-center hover:bg-court/25 active:scale-95 cursor-pointer"
+                aria-label={`Panggil pemain ${court.label} lewat suara`}
+                title="Panggil pemain lewat suara (TTS)"
+              >
+                <Volume2 size={14} strokeWidth={2.5} />
+              </button>
+              <span
+                className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-ink text-paper flex items-center gap-1"
+                title="Durasi set berjalan"
+              >
+                <Clock size={12} strokeWidth={2.5} />
+                <span>{formatMatchTimer(elapsedMs)}</span>
+              </span>
+            </>
           )}
           <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded border border-line/40 bg-surface text-ink">
             {court.rule === 'serious'

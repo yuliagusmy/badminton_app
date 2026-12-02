@@ -1,0 +1,30 @@
+{
+  "compilerOptions": {
+    "target": "es2023",
+    "lib": ["ES2023", "DOM"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "types": ["node"],
+    "rootDir": ".",
+    "outDir": "./dist-server",
+    "skipLibCheck": true,
+    "strict": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": [
+    "server/**/*.ts",
+    "src/engine/balance.ts",
+    "src/engine/candidates.ts",
+    "src/engine/generate.ts",
+    "src/engine/guards.ts",
+    "src/engine/queue.ts",
+    "src/state/reducer.ts",
+    "src/state/schema.ts",
+    "src/state/types.ts",
+    "src/sync/types.ts"
+  ]
+}

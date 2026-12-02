@@ -10,7 +10,7 @@ import type {
   Pair,
   Player,
   Skill,
-} from './types'
+} from './types.js'
 
 export const UNDO_MS = 10_000
 

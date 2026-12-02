@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:server": "tsc -p tsconfig.server.json",
+    "start:vps": "node dist-server/server/index.js",
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",

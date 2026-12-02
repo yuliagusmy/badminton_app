@@ -1,4 +1,4 @@
-import type { Pair, Player } from '../state/types'
+import type { Pair, Player } from '../state/types.js'
 
 export interface Split {
   team_a: Pair

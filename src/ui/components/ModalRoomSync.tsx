@@ -111,6 +111,12 @@ export function ModalRoomSync({ open, onClose, sync }: ModalRoomSyncProps) {
                 {sync.roomCode}
               </div>
 
+              {sync.backend && (
+                <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-surface border border-line/40 text-muted">
+                  Server: <strong className="text-ink">{sync.backend === 'vps' ? 'VPS Pribadi' : 'Vercel Cloud'}</strong>
+                </span>
+              )}
+
               <p className="text-xs text-muted leading-relaxed">
                 Kirim kode atau link di bawah ke HP admin lain. Semua perubahan absensi, lapangan, dan antrean akan tersinkron otomatis tiap 3 detik.
               </p>

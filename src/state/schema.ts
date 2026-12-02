@@ -1,4 +1,4 @@
-import type { AppState, Court, CourtId, Match } from './types'
+import type { AppState, Court, CourtId, Match } from './types.js'
 
 export const SCHEMA_VERSION = 1
 export const STORAGE_KEY = 'smashqueue:v1'

@@ -1,4 +1,4 @@
-import type { Player } from '../state/types'
+import type { Player } from '../state/types.js'
 
 export function compareQueue(a: Player, b: Player): number {
   return (
