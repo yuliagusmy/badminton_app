@@ -94,6 +94,9 @@ export function validateState(raw: unknown): string[] {
       names.add(key)
     }
     if (![1, 2, 3].includes(p.skill as number)) errs.push(`${at}.skill harus 1..3`)
+    if (p.gender !== undefined && p.gender !== null && p.gender !== 'M' && p.gender !== 'F') {
+      errs.push(`${at}.gender tidak valid`)
+    }
     if (typeof p.present !== 'boolean') errs.push(`${at}.present bukan boolean`)
     if (!['absent', 'waiting', 'resting', 'playing'].includes(p.status as string)) {
       errs.push(`${at}.status tidak dikenal`)
@@ -143,7 +146,7 @@ export function validateState(raw: unknown): string[] {
     const at = `courts[${i}]`
     if (!isRecord(c)) return void errs.push(`${at} bukan objek`)
     if (c.id !== COURT_IDS[i]) errs.push(`${at}.id harus ${COURT_IDS[i]}`)
-    if (!['serious', 'fun', 'mixed'].includes(c.rule as string)) errs.push(`${at}.rule tidak valid`)
+    if (!['serious', 'fun', 'mixed', 'xd'].includes(c.rule as string)) errs.push(`${at}.rule tidak valid`)
     if (c.active !== i < count) errs.push(`${at}.active tidak sesuai court_count`)
     if (c.match !== null) {
       if (c.active !== true) errs.push(`${at}: lapangan nonaktif berisi match`)

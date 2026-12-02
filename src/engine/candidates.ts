@@ -48,7 +48,7 @@ export function pickBest(pool: readonly Player[], rule: CourtRule, recent: Reado
         for (let k = j + 1; k < n; k++) {
           const four = [window[0], window[i], window[j], window[k]]
           if (guardViolations(four, effectiveRule(rule, four), relaxed).length > 0) continue
-          const split = bestSplit(four, recent)
+          const split = bestSplit(four, recent, rule === 'xd')
           const cand: Scored = {
             four,
             split,

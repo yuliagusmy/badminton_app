@@ -12,10 +12,10 @@ import {
   XCircle,
   ArrowLeftRight,
 } from 'lucide-react'
-import type { AppState, Player, Skill } from '../../state/types'
+import type { AppState, Gender, Player, Skill } from '../../state/types'
 import type { Action } from '../../state/reducer'
 import { validatePlayerName } from '../../state/reducer'
-import { SkillBadge } from '../components/Badges'
+import { SkillBadge, GenderToggle } from '../components/Badges'
 import { ModalSheet } from '../components/ModalSheet'
 import { ModalPasteWhatsApp } from '../components/ModalPasteWhatsApp'
 
@@ -36,6 +36,7 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
   const [addOpen, setAddOpen] = useState(false)
   const [nameInput, setNameInput] = useState('')
   const [skillInput, setSkillInput] = useState<Skill>(2)
+  const [genderInput, setGenderInput] = useState<Gender | null>(null)
   const [editingPlayer, setEditingPlayer] = useState<Player | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
 
@@ -70,6 +71,7 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
         id: editingPlayer.id,
         name: nameInput,
         skill: skillInput,
+        gender: genderInput,
       })
     } else {
       const id = `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`
@@ -78,6 +80,7 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
         id,
         name: nameInput,
         skill: skillInput,
+        gender: genderInput,
         now: Date.now(),
       })
     }
@@ -85,6 +88,7 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
     setEditingPlayer(null)
     setNameInput('')
     setSkillInput(2)
+    setGenderInput(null)
     setFormError(null)
   }
 
@@ -92,6 +96,7 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
     setEditingPlayer(null)
     setNameInput('')
     setSkillInput(2)
+    setGenderInput(null)
     setFormError(null)
     setAddOpen(true)
   }
@@ -100,6 +105,7 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
     setEditingPlayer(p)
     setNameInput(p.name)
     setSkillInput(p.skill)
+    setGenderInput(p.gender ?? null)
     setFormError(null)
     setAddOpen(true)
   }
@@ -325,9 +331,19 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
                 }`}
               >
                 {/* Info Pemain */}
-                <div className="flex flex-col gap-1 min-w-0 flex-1">
+                <div className="flex flex-col gap-1.5 min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 flex-wrap">
+                    <GenderToggle
+                      gender={p.gender}
+                      playerName={p.name}
+                      onChange={(gender) =>
+                        dispatch({ type: 'PLAYER_SET_GENDER', id: p.id, gender })
+                      }
+                    />
                     <span className="font-bold text-base text-ink truncate">{p.name}</span>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 flex-wrap">
                     <SkillBadge skill={p.skill} />
                     {p.present && (
                       <button
@@ -345,17 +361,16 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
                         <ArrowLeftRight size={10} strokeWidth={2.8} />
                       </button>
                     )}
-                  </div>
-
-                  <div className="flex items-center gap-3 text-xs text-muted">
-                    <span>Main: <strong className="text-ink">{p.play_count}x</strong></span>
+                    <span className="text-xs text-muted ml-0.5">
+                      Main: <strong className="text-ink">{p.play_count}x</strong>
+                    </span>
                     {isPlaying && (
-                      <span className="font-bold text-court flex items-center gap-1">
+                      <span className="text-xs font-bold text-court flex items-center gap-1">
                         ● Di Lapangan
                       </span>
                     )}
                     {isResting && (
-                      <span className="font-bold text-muted flex items-center gap-1">
+                      <span className="text-xs font-bold text-muted flex items-center gap-1">
                         ⏸ Rehat
                       </span>
                     )}
@@ -472,6 +487,49 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
                   {opt.label}
                 </button>
               ))}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-bold uppercase tracking-wide">
+              Gender (Opsional — untuk Ganda Campuran)
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => setGenderInput('M')}
+                className={`h-11 rounded-lg border-2 font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer ${
+                  genderInput === 'M'
+                    ? 'bg-[#2563EB] text-white border-[#1D4ED8]'
+                    : 'bg-[#EFF6FF] text-[#2563EB] border-[#93C5FD]'
+                }`}
+              >
+                <span className="text-base leading-none">♂</span>
+                <span>Putra</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setGenderInput('F')}
+                className={`h-11 rounded-lg border-2 font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer ${
+                  genderInput === 'F'
+                    ? 'bg-[#DB2777] text-white border-[#BE185D]'
+                    : 'bg-[#FDF2F8] text-[#DB2777] border-[#F9A8D4]'
+                }`}
+              >
+                <span className="text-base leading-none">♀</span>
+                <span>Putri</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setGenderInput(null)}
+                className={`h-11 rounded-lg border-2 font-bold text-xs cursor-pointer ${
+                  genderInput === null
+                    ? 'bg-ink text-paper border-ink'
+                    : 'bg-surface text-muted border-line/40'
+                }`}
+              >
+                Belum Diatur
+              </button>
             </div>
           </div>
 

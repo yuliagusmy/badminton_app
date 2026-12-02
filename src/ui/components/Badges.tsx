@@ -1,4 +1,4 @@
-import type { Mode, Skill } from '../../state/types'
+import type { Gender, Mode, Skill } from '../../state/types'
 
 interface SkillBadgeProps {
   skill: Skill
@@ -43,5 +43,72 @@ export function ModeBadge({ mode }: ModeBadgeProps) {
     >
       {isSerious ? 'Serius' : 'Have Fun'}
     </span>
+  )
+}
+
+interface GenderBadgeProps {
+  gender?: Gender | null
+}
+
+export function GenderBadge({ gender }: GenderBadgeProps) {
+  if (!gender) return null
+  const isMale = gender === 'M'
+  return (
+    <span
+      className={`inline-flex items-center justify-center w-5 h-5 rounded-full text-xs font-black leading-none shrink-0 border ${
+        isMale
+          ? 'bg-[#2563EB] text-white border-[#1D4ED8]'
+          : 'bg-[#DB2777] text-white border-[#BE185D]'
+      }`}
+      title={isMale ? 'Putra (♂)' : 'Putri (♀)'}
+      aria-label={isMale ? 'Putra' : 'Putri'}
+    >
+      {isMale ? '♂' : '♀'}
+    </span>
+  )
+}
+
+interface GenderToggleProps {
+  gender?: Gender | null
+  playerName: string
+  onChange: (next: Gender | null) => void
+}
+
+/** Dua tombol simbol Biru (♂) & Pink (♀) 1-ketuk langsung di baris pemain. */
+export function GenderToggle({ gender, playerName, onChange }: GenderToggleProps) {
+  const isMale = gender === 'M'
+  const isFemale = gender === 'F'
+
+  return (
+    <div className="inline-flex items-center gap-1 shrink-0" role="group" aria-label={`Gender ${playerName}`}>
+      <button
+        type="button"
+        onClick={() => onChange(isMale ? null : 'M')}
+        aria-pressed={isMale}
+        aria-label={`Set ${playerName} Putra`}
+        title={isMale ? 'Putra (ketuk lagi untuk hapus)' : 'Tandai Putra (Biru)'}
+        className={`w-7 h-7 rounded-full text-sm font-black leading-none flex items-center justify-center border-2 transition active:scale-90 cursor-pointer ${
+          isMale
+            ? 'bg-[#2563EB] text-white border-[#1D4ED8] shadow-xs'
+            : 'bg-[#EFF6FF] text-[#2563EB] border-[#93C5FD] hover:border-[#2563EB]'
+        }`}
+      >
+        ♂
+      </button>
+      <button
+        type="button"
+        onClick={() => onChange(isFemale ? null : 'F')}
+        aria-pressed={isFemale}
+        aria-label={`Set ${playerName} Putri`}
+        title={isFemale ? 'Putri (ketuk lagi untuk hapus)' : 'Tandai Putri (Pink)'}
+        className={`w-7 h-7 rounded-full text-sm font-black leading-none flex items-center justify-center border-2 transition active:scale-90 cursor-pointer ${
+          isFemale
+            ? 'bg-[#DB2777] text-white border-[#BE185D] shadow-xs'
+            : 'bg-[#FDF2F8] text-[#DB2777] border-[#F9A8D4] hover:border-[#DB2777]'
+        }`}
+      >
+        ♀
+      </button>
+    </div>
   )
 }

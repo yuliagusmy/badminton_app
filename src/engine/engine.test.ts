@@ -348,3 +348,42 @@ describe('properti: 1000 antrean acak', () => {
     expect(okCount).toBeGreaterThan(500)
   })
 })
+
+describe('ganda campuran (xd)', () => {
+  it('memilih 2 Putra + 2 Putri dan membagi tim menjadi (♂+♀) vs (♂+♀) yang seimbang', () => {
+    const players: Player[] = [
+      { ...mk('m1', 3, 'fun', 0, 100), gender: 'M' },
+      { ...mk('m2', 1, 'fun', 0, 200), gender: 'M' },
+      { ...mk('f1', 3, 'fun', 0, 300), gender: 'F' },
+      { ...mk('f2', 1, 'fun', 0, 400), gender: 'F' },
+      { ...mk('m3', 2, 'fun', 0, 500), gender: 'M' },
+    ]
+    const res = generateMatch(players, { rule: 'xd' })
+    expect(res.ok).toBe(true)
+    if (!res.ok) return
+
+    const byId = new Map(players.map((p) => [p.id, p]))
+    const teamA = res.match.team_a.map((id) => byId.get(id)!)
+    const teamB = res.match.team_b.map((id) => byId.get(id)!)
+    expect(new Set(teamA.map((p) => p.gender))).toEqual(new Set(['M', 'F']))
+    expect(new Set(teamB.map((p) => p.gender))).toEqual(new Set(['M', 'F']))
+    // Carry balancing: (3+1) vs (3+1) = 4 vs 4
+    expect(teamA[0].skill + teamA[1].skill).toBe(4)
+    expect(teamB[0].skill + teamB[1].skill).toBe(4)
+  })
+
+  it('mengembalikan POOL_KURANG jika Putra atau Putri kurang dari 2', () => {
+    const players: Player[] = [
+      { ...mk('m1', 2, 'fun', 0, 100), gender: 'M' },
+      { ...mk('m2', 2, 'fun', 0, 200), gender: 'M' },
+      { ...mk('m3', 2, 'fun', 0, 300), gender: 'M' },
+      { ...mk('f1', 2, 'fun', 0, 400), gender: 'F' },
+    ]
+    const res = generateMatch(players, { rule: 'xd' })
+    expect(res.ok).toBe(false)
+    if (!res.ok) {
+      expect(res.code).toBe('POOL_KURANG')
+      expect(res.message).toMatch(/Putra.*Putri/)
+    }
+  })
+})

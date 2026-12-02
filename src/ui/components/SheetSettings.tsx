@@ -152,6 +152,7 @@ export function SheetSettings({
                   className="h-9 px-2 rounded border border-line bg-surface text-ink text-xs font-semibold"
                 >
                   <option value="mixed">Campur (Dinamis)</option>
+                  <option value="xd">Ganda Campuran (XD)</option>
                   <option value="serious">Khusus Serius</option>
                   <option value="fun">Khusus Have Fun</option>
                 </select>

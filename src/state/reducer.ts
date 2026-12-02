@@ -5,6 +5,7 @@ import type {
   AttendanceSnapshot,
   CourtId,
   CourtRule,
+  Gender,
   Match,
   Mode,
   Pair,
@@ -15,8 +16,9 @@ import type {
 export const UNDO_MS = 10_000
 
 export type Action =
-  | { type: 'PLAYER_ADD'; id: string; name: string; skill: Skill; now: number }
-  | { type: 'PLAYER_EDIT'; id: string; name: string; skill: Skill }
+  | { type: 'PLAYER_ADD'; id: string; name: string; skill: Skill; gender?: Gender | null; now: number }
+  | { type: 'PLAYER_EDIT'; id: string; name: string; skill: Skill; gender?: Gender | null }
+  | { type: 'PLAYER_SET_GENDER'; id: string; gender: Gender | null }
   | { type: 'PLAYER_DELETE'; id: string }
   | { type: 'PLAYER_SET_PRESENT'; id: string; present: boolean; mode: Mode | null; now: number }
   | {
@@ -120,6 +122,7 @@ function reduceCore(state: AppState, action: Action): AppState {
         id: action.id,
         name: action.name.trim(),
         skill: action.skill,
+        gender: action.gender ?? null,
         present: false,
         mode: null,
         status: 'absent',
@@ -203,7 +206,16 @@ function reduceCore(state: AppState, action: Action): AppState {
 
     case 'PLAYER_EDIT': {
       if (validatePlayerName(state, action.name, action.id)) return state
-      return mapPlayer(state, action.id, (p) => ({ ...p, name: action.name.trim(), skill: action.skill }))
+      return mapPlayer(state, action.id, (p) => ({
+        ...p,
+        name: action.name.trim(),
+        skill: action.skill,
+        gender: action.gender !== undefined ? action.gender : p.gender ?? null,
+      }))
+    }
+
+    case 'PLAYER_SET_GENDER': {
+      return mapPlayer(state, action.id, (p) => ({ ...p, gender: action.gender }))
     }
 
     case 'PLAYER_DELETE': {

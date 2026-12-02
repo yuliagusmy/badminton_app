@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Play, CheckCircle2, AlertTriangle, Clock, ArrowLeftRight, XCircle, Volume2 } from 'lucide-react'
-import type { AppState, Court, CourtId, Player } from '../../state/types'
+import type { AppState, Court, CourtId, CourtRule, Player } from '../../state/types'
 import type { Action } from '../../state/reducer'
 import { planMatchForCourt } from '../../state/plan'
 import { formatMatchTimer, queueOf } from '../../state/selectors'
 import { announceMatch } from '../../utils/announce'
-import { SkillBadge } from '../components/Badges'
+import { SkillBadge, GenderBadge } from '../components/Badges'
 import { ModalSheet } from '../components/ModalSheet'
 import { useNow } from '../hooks/useNow'
 
@@ -133,6 +133,9 @@ export function TabCourts({ state, dispatch, onNavigateToQueue }: TabCourtsProps
             onFinish={() => handleFinish(court.id)}
             onCancel={() => handleCancel(court.id)}
             onSwap={() => handleOpenSwap(court)}
+            onRuleChange={(rule) =>
+              dispatch({ type: 'COURTS_CONFIG', rules: { [court.id]: rule } })
+            }
           />
         ))}
       </div>
@@ -167,7 +170,10 @@ export function TabCourts({ state, dispatch, onNavigateToQueue }: TabCourtsProps
                       {isTeamA ? 'Tim A' : 'Tim B'}
                     </span>
                     <div className="flex items-center justify-between gap-1">
-                      <span className="font-bold text-sm truncate">{p.name}</span>
+                      <div className="flex items-center gap-1 min-w-0">
+                        <GenderBadge gender={p.gender} />
+                        <span className="font-bold text-sm truncate">{p.name}</span>
+                      </div>
                       <SkillBadge skill={p.skill} />
                     </div>
                   </button>
@@ -199,6 +205,7 @@ export function TabCourts({ state, dispatch, onNavigateToQueue }: TabCourtsProps
                     }`}
                   >
                     <div className="flex items-center gap-2 truncate">
+                      <GenderBadge gender={p.gender} />
                       <span className="font-bold text-sm truncate">{p.name}</span>
                       <SkillBadge skill={p.skill} />
                     </div>
@@ -244,6 +251,7 @@ interface CourtCardProps {
   onFinish: () => void
   onCancel: () => void
   onSwap: () => void
+  onRuleChange: (rule: CourtRule) => void
 }
 
 function CourtCard({
@@ -256,6 +264,7 @@ function CourtCard({
   onFinish,
   onCancel,
   onSwap,
+  onRuleChange,
 }: CourtCardProps) {
   const match = court.match
   const plan = !match ? planMatchForCourt(state, court.id) : null
@@ -298,13 +307,29 @@ function CourtCard({
               </span>
             </>
           )}
-          <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded border border-line/40 bg-surface text-ink">
-            {court.rule === 'serious'
-              ? 'Serius'
-              : court.rule === 'fun'
-              ? 'Have Fun'
-              : 'Campur'}
-          </span>
+          {match ? (
+            <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded border border-line/40 bg-surface text-ink">
+              {court.rule === 'serious'
+                ? 'Serius'
+                : court.rule === 'fun'
+                ? 'Have Fun'
+                : court.rule === 'xd'
+                ? 'XD Campuran'
+                : 'Campur'}
+            </span>
+          ) : (
+            <select
+              value={court.rule}
+              onChange={(e) => onRuleChange(e.target.value as CourtRule)}
+              aria-label={`Aturan ${court.label}`}
+              className="h-7 px-2 rounded border border-line/50 bg-surface text-ink text-xs font-bold uppercase tracking-wide cursor-pointer"
+            >
+              <option value="mixed">Campur</option>
+              <option value="xd">XD Campuran (♂+♀)</option>
+              <option value="fun">Have Fun</option>
+              <option value="serious">Serius</option>
+            </select>
+          )}
         </div>
       </div>
 
@@ -327,9 +352,12 @@ function CourtCard({
                       key={id}
                       className="p-2 rounded bg-surface/10 border border-on-court/30 flex flex-col gap-0.5"
                     >
-                      <span className="font-bold text-sm text-on-court truncate">
-                        {p?.name ?? id}
-                      </span>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <GenderBadge gender={p?.gender} />
+                        <span className="font-bold text-sm text-on-court truncate">
+                          {p?.name ?? id}
+                        </span>
+                      </div>
                       {p && (
                         <div className="flex items-center gap-1">
                           <SkillBadge skill={p.skill} />
@@ -362,9 +390,12 @@ function CourtCard({
                       key={id}
                       className="p-2 rounded bg-surface/10 border border-on-court/30 flex flex-col gap-0.5"
                     >
-                      <span className="font-bold text-sm text-on-court truncate">
-                        {p?.name ?? id}
-                      </span>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <GenderBadge gender={p?.gender} />
+                        <span className="font-bold text-sm text-on-court truncate">
+                          {p?.name ?? id}
+                        </span>
+                      </div>
                       {p && (
                         <div className="flex items-center gap-1">
                           <SkillBadge skill={p.skill} />

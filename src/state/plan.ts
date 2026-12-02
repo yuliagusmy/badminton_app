@@ -20,8 +20,12 @@ export function planMatchForCourt(state: AppState, courtId: CourtId): PlanResult
     const ids = [...nm.team_a, ...nm.team_b]
     const four = ids.map((id) => state.players.find((p) => p.id === id))
     if (four.every((p) => p && p.status === 'waiting')) {
-      const warnings = evaluateComposition(four as NonNullable<(typeof four)[number]>[], court.rule)
-      if (nm.manual || warnings.length === 0) {
+      const validFour = four as NonNullable<(typeof four)[number]>[]
+      const warnings = evaluateComposition(validFour, court.rule)
+      const isXdSplitOk =
+        court.rule !== 'xd' ||
+        (validFour[0].gender !== validFour[1].gender && validFour[2].gender !== validFour[3].gender)
+      if (nm.manual || (warnings.length === 0 && isXdSplitOk)) {
         return {
           ok: true,
           fromNext: true,

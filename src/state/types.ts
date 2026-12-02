@@ -1,13 +1,15 @@
 export type Skill = 1 | 2 | 3
 export type Mode = 'serious' | 'fun'
+export type Gender = 'M' | 'F'
 export type PlayerStatus = 'absent' | 'waiting' | 'resting' | 'playing'
-export type CourtRule = 'serious' | 'fun' | 'mixed'
+export type CourtRule = 'serious' | 'fun' | 'mixed' | 'xd'
 export type CourtId = 'c1' | 'c2' | 'c3' | 'c4'
 
 export interface Player {
   id: string
   name: string
   skill: Skill
+  gender?: Gender | null
   present: boolean
   mode: Mode | null
   status: PlayerStatus

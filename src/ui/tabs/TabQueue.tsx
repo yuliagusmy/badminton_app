@@ -3,7 +3,7 @@ import { ArrowLeftRight, Clock, Pause, Play, AlertTriangle, Users } from 'lucide
 import type { AppState, Player } from '../../state/types'
 import type { Action } from '../../state/reducer'
 import { queueOf, restingOf, formatDuration } from '../../state/selectors'
-import { SkillBadge, ModeBadge } from '../components/Badges'
+import { SkillBadge, ModeBadge, GenderBadge } from '../components/Badges'
 import { ModalSheet } from '../components/ModalSheet'
 import { evaluateComposition } from '../../engine/generate'
 import { useNow } from '../hooks/useNow'
@@ -114,6 +114,7 @@ export function TabQueue({ state, dispatch }: TabQueueProps) {
                     <span className="w-6 h-6 rounded-full bg-ink text-paper font-black text-xs flex items-center justify-center shrink-0">
                       {idx + 1}
                     </span>
+                    <GenderBadge gender={p.gender} />
                     <span className="font-bold text-sm text-ink truncate">{p.name}</span>
                     <SkillBadge skill={p.skill} />
                   </div>
@@ -172,6 +173,7 @@ export function TabQueue({ state, dispatch }: TabQueueProps) {
                     </span>
                     <div className="flex flex-col gap-0.5 min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
+                        <GenderBadge gender={p.gender} />
                         <span className="font-bold text-base text-ink truncate">{p.name}</span>
                         <SkillBadge skill={p.skill} />
                         <ModeBadge mode={p.mode} />
@@ -222,6 +224,7 @@ export function TabQueue({ state, dispatch }: TabQueueProps) {
                 className="p-3 rounded-lg border-2 border-line/30 bg-paper/60 flex items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-2 min-w-0">
+                  <GenderBadge gender={p.gender} />
                   <span className="font-bold text-sm text-muted truncate">{p.name}</span>
                   <SkillBadge skill={p.skill} />
                 </div>
@@ -286,6 +289,7 @@ export function TabQueue({ state, dispatch }: TabQueueProps) {
                     }`}
                   >
                     <div className="flex items-center gap-2 truncate">
+                      <GenderBadge gender={p.gender} />
                       <span className="font-bold text-sm truncate">{p.name}</span>
                       <SkillBadge skill={p.skill} />
                     </div>
