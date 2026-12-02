@@ -1,8 +1,8 @@
 import type { CourtRule, FinishedMatch, Pair, Player } from '../state/types'
-import { partnerKey } from './balance'
-import { pickBest } from './candidates'
-import { effectiveRule, guardViolations } from './guards'
-import { buildQueue } from './queue'
+import { partnerKey } from './balance.js'
+import { pickBest } from './candidates.js'
+import { effectiveRule, guardViolations } from './guards.js'
+import { buildQueue } from './queue.js'
 
 export interface GenerateOptions {
   rule: CourtRule

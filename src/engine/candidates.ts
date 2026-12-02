@@ -1,6 +1,6 @@
 import type { CourtRule, Player } from '../state/types'
-import { bestSplit, type Split } from './balance'
-import { effectiveRule, guardViolations } from './guards'
+import { bestSplit, type Split } from './balance.js'
+import { effectiveRule, guardViolations } from './guards.js'
 
 export interface Pick {
   four: Player[]

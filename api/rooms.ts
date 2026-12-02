@@ -1,10 +1,10 @@
 import { randomBytes } from 'node:crypto'
 import { get, put } from '@vercel/blob'
 import { getCache, metric } from '@vercel/functions'
-import { reducer, type Action } from '../src/state/reducer'
-import { createInitialState, loadState, MAX_HISTORY, validateState } from '../src/state/schema'
-import type { AppState } from '../src/state/types'
-import { normalizeRoomCode, ROOM_CODE_REGEX, type SyncRoomRecord } from '../src/sync/types'
+import { reducer, type Action } from '../src/state/reducer.js'
+import { createInitialState, loadState, MAX_HISTORY, validateState } from '../src/state/schema.js'
+import type { AppState } from '../src/state/types.js'
+import { normalizeRoomCode, ROOM_CODE_REGEX, type SyncRoomRecord } from '../src/sync/types.js'
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const CACHE_TTL_SECONDS = 3600

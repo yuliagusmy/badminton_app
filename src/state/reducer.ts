@@ -1,5 +1,5 @@
-import { evaluateComposition, generateMatch, recentPartnerKeys } from '../engine/generate'
-import { MAX_HISTORY } from './schema'
+import { evaluateComposition, generateMatch, recentPartnerKeys } from '../engine/generate.js'
+import { MAX_HISTORY } from './schema.js'
 import type {
   AppState,
   AttendanceSnapshot,
