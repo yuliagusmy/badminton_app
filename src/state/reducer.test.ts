@@ -264,6 +264,53 @@ describe('undo dan reset', () => {
     const s = reducer(createInitialState(), { type: 'SESSION_RESET', id: 's', date: 'x', now: tick() })
     expect(s.session_history).toHaveLength(0)
   })
+
+  it('MATCH_HISTORY_DELETE menghapus 1 match dan mengurangi play_count 4 pemain (bisa undo)', () => {
+    let { state: s } = addPlayers(6)
+    s = start(s, 'c1')
+    const playedIds = [...s.courts[0].match!.team_a, ...s.courts[0].match!.team_b]
+    s = reducer(s, { type: 'MATCH_FINISH', court_id: 'c1', now: tick() })
+    expect(s.session_matches).toHaveLength(1)
+    const delAt = tick()
+    s = reducer(s, { type: 'MATCH_HISTORY_DELETE', index: 0, now: delAt })
+    expect(s.session_matches).toHaveLength(0)
+    for (const id of playedIds) {
+      expect(s.players.find((p) => p.id === id)?.play_count).toBe(0)
+    }
+    expect(validateState(s)).toEqual([])
+    s = reducer(s, { type: 'UNDO', now: delAt + 500 })
+    expect(s.session_matches).toHaveLength(1)
+    for (const id of playedIds) {
+      expect(s.players.find((p) => p.id === id)?.play_count).toBe(1)
+    }
+  })
+
+  it('SESSION_CLEAR_MATCHES mereset play_count ke 0 tanpa mengubah kehadiran dan tanpa mengarsip', () => {
+    let { state: s } = addPlayers(6)
+    s = start(s, 'c1')
+    s = reducer(s, { type: 'MATCH_FINISH', court_id: 'c1', now: tick() })
+    s = start(s, 'c2')
+    const clearAt = tick()
+    s = reducer(s, { type: 'SESSION_CLEAR_MATCHES', now: clearAt })
+    expect(s.session_matches).toHaveLength(0)
+    expect(s.session_history).toHaveLength(0)
+    expect(s.courts.every((c) => c.match === null)).toBe(true)
+    expect(s.players.every((p) => p.present && p.status === 'waiting' && p.play_count === 0)).toBe(true)
+    expect(validateState(s)).toEqual([])
+  })
+
+  it('HISTORY_DELETE menghapus arsip sesi dan bisa di-undo', () => {
+    let { state: s } = addPlayers(4)
+    s = start(s, 'c1')
+    s = reducer(s, { type: 'MATCH_FINISH', court_id: 'c1', now: tick() })
+    s = reducer(s, { type: 'SESSION_RESET', id: 'sess_test', date: '2026-12-02', now: tick() })
+    expect(s.session_history).toHaveLength(1)
+    const delAt = tick()
+    s = reducer(s, { type: 'HISTORY_DELETE', id: 'sess_test', now: delAt })
+    expect(s.session_history).toHaveLength(0)
+    s = reducer(s, { type: 'UNDO', now: delAt + 500 })
+    expect(s.session_history).toHaveLength(1)
+  })
 })
 
 function rng(seed: number) {

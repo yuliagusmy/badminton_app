@@ -22,48 +22,51 @@ export type Action =
   | { type: 'PLAYER_DELETE'; id: string }
   | { type: 'PLAYER_SET_PRESENT'; id: string; present: boolean; mode: Mode | null; now: number }
   | {
-      type: 'PLAYERS_SET_PRESENT_BULK'
-      ids: string[]
-      present: boolean
-      mode: Mode | null
-      now: number
-      modeOverrides?: Record<string, Mode>
-    }
+    type: 'PLAYERS_SET_PRESENT_BULK'
+    ids: string[]
+    present: boolean
+    mode: Mode | null
+    now: number
+    modeOverrides?: Record<string, Mode>
+  }
   | { type: 'PLAYER_SET_MODE'; id: string; mode: Mode }
   | { type: 'PLAYER_SET_REST'; id: string; resting: boolean; now: number }
   | {
-      type: 'COURTS_CONFIG'
-      court_count?: 2 | 3 | 4
-      rules?: Partial<Record<CourtId, CourtRule>>
-    }
+    type: 'COURTS_CONFIG'
+    court_count?: 2 | 3 | 4
+    rules?: Partial<Record<CourtId, CourtRule>>
+  }
   | {
-      type: 'MATCH_START'
-      court_id: CourtId
-      team_a: Pair
-      team_b: Pair
-      reason: string
-      warnings: string[]
-      manual: boolean
-      now: number
-    }
+    type: 'MATCH_START'
+    court_id: CourtId
+    team_a: Pair
+    team_b: Pair
+    reason: string
+    warnings: string[]
+    manual: boolean
+    now: number
+  }
   | { type: 'MATCH_FINISH'; court_id: CourtId; now: number }
   | { type: 'MATCH_CANCEL'; court_id: CourtId; now: number }
+  | { type: 'MATCH_HISTORY_DELETE'; index: number; now: number }
+  | { type: 'SESSION_CLEAR_MATCHES'; now: number }
+  | { type: 'HISTORY_DELETE'; id: string; now: number }
   | {
-      type: 'MATCH_SWAP_COURT'
-      court_id: CourtId
-      out_player_id: string
-      in_player_id: string
-      now: number
-    }
+    type: 'MATCH_SWAP_COURT'
+    court_id: CourtId
+    out_player_id: string
+    in_player_id: string
+    now: number
+  }
   | { type: 'UNDO'; now: number }
   | { type: 'UNDO_CLEAR' }
   | { type: 'MATCH_SWAP_NEXT'; match: Match }
   | {
-      type: 'PLAYERS_IMPORT_BULK'
-      players: Array<{ name: string; skill: Skill; hintMode?: Mode }>
-      now: number
-      markPresent?: boolean
-    }
+    type: 'PLAYERS_IMPORT_BULK'
+    players: Array<{ name: string; skill: Skill; hintMode?: Mode }>
+    now: number
+    markPresent?: boolean
+  }
   | { type: 'SESSION_RESET'; id: string; date: string; now: number }
 
 /** Mengembalikan pesan galat, atau null jika nama boleh dipakai. */
@@ -418,6 +421,51 @@ function reduceCore(state: AppState, action: Action): AppState {
       }
     }
 
+    case 'MATCH_HISTORY_DELETE': {
+      const target = state.session_matches[action.index]
+      if (!target) return state
+      const ids = new Set([...target.team_a, ...target.team_b])
+      const nextMatches = state.session_matches.filter((_, i) => i !== action.index)
+      return {
+        ...state,
+        players: state.players.map((p) =>
+          ids.has(p.id) ? { ...p, play_count: Math.max(0, p.play_count - 1) } : p,
+        ),
+        session_matches: nextMatches,
+        undo: { label: 'Riwayat match dihapus', expires_at: action.now + UNDO_MS, state: snapshot(state) },
+      }
+    }
+
+    case 'SESSION_CLEAR_MATCHES': {
+      const hasAnything =
+        state.session_matches.length > 0 ||
+        state.courts.some((c) => c.match !== null) ||
+        state.players.some((p) => p.play_count > 0)
+      if (!hasAnything) return state
+      return {
+        ...state,
+        courts: state.courts.map((c) => ({ ...c, match: null })),
+        players: state.players.map((p) => {
+          if (p.status === 'playing') {
+            return { ...p, status: 'waiting' as const, play_count: 0, waiting_since: action.now }
+          }
+          return { ...p, play_count: 0 }
+        }),
+        session_matches: [],
+        undo: { label: 'Hitungan main direset ke 0x', expires_at: action.now + UNDO_MS, state: snapshot(state) },
+      }
+    }
+
+    case 'HISTORY_DELETE': {
+      const exists = state.session_history.some((h) => h.id === action.id)
+      if (!exists) return state
+      return {
+        ...state,
+        session_history: state.session_history.filter((h) => h.id !== action.id),
+        undo: { label: 'Arsip sesi dihapus', expires_at: action.now + UNDO_MS, state: snapshot(state) },
+      }
+    }
+
     case 'MATCH_SWAP_COURT': {
       const court = state.courts.find((c) => c.id === action.court_id)
       const m = court?.match
@@ -483,16 +531,16 @@ function reduceCore(state: AppState, action: Action): AppState {
       const archive = attendance.length > 0 || state.session_matches.length > 0
       const history = archive
         ? [
-            ...state.session_history,
-            {
-              id: action.id,
-              date: action.date,
-              started_at: state.settings.session_started_at ?? action.now,
-              ended_at: action.now,
-              attendance,
-              matches: state.session_matches,
-            },
-          ].slice(-MAX_HISTORY)
+          ...state.session_history,
+          {
+            id: action.id,
+            date: action.date,
+            started_at: state.settings.session_started_at ?? action.now,
+            ended_at: action.now,
+            attendance,
+            matches: state.session_matches,
+          },
+        ].slice(-MAX_HISTORY)
         : state.session_history
       return {
         ...state,

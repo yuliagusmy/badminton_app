@@ -236,6 +236,24 @@ export function SheetSettings({
           </div>
         </div>
 
+        {/* Ulang Hitungan Main (Tanpa Reset Kehadiran / Tanpa Arsip) */}
+        <div className="pt-2 border-t border-line/20 flex flex-col gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              dispatch({ type: 'SESSION_CLEAR_MATCHES', now: Date.now() })
+              onClose()
+            }}
+            className="w-full h-11 rounded-lg border-2 border-line bg-paper text-ink font-bold text-xs flex items-center justify-center gap-2 hover:bg-surface active:translate-y-0.5 cursor-pointer"
+          >
+            <RotateCcw size={16} strokeWidth={2.5} />
+            <span>Ulang Hitungan Main ke 0x (Hapus Tes)</span>
+          </button>
+          <p className="text-[11px] text-muted text-center">
+            Mengosongkan riwayat match & jatah main jadi 0x tanpa menghapus absensi hadir dan tanpa menyimpan arsip.
+          </p>
+        </div>
+
         {/* Reset Sesi Harian */}
         <div className="pt-2 border-t border-line/20 flex flex-col gap-2">
           <button
@@ -247,7 +265,7 @@ export function SheetSettings({
             <span>Reset Sesi Harian</span>
           </button>
           <p className="text-[11px] text-muted text-center">
-            Pemain tetap ada di daftar, status kehadiran & jatah main kembali ke 0.
+            Pemain tetap ada di daftar, status kehadiran & jatah main kembali ke 0 (diarsipkan ke riwayat).
           </p>
         </div>
       </div>
@@ -257,6 +275,7 @@ export function SheetSettings({
         open={historyOpen}
         onClose={() => setHistoryOpen(false)}
         history={state.session_history}
+        onDelete={(id) => dispatch({ type: 'HISTORY_DELETE', id, now: Date.now() })}
       />
     </ModalSheet>
   )

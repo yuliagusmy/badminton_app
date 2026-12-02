@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Calendar, Users, Trophy, Copy, Check, ChevronDown, ChevronUp, History } from 'lucide-react'
+import { Calendar, Users, Trophy, Copy, Check, ChevronDown, ChevronUp, History, Trash2 } from 'lucide-react'
 import type { SessionHistoryEntry } from '../../state/types'
 import { ModalSheet } from './ModalSheet'
 
@@ -7,9 +7,10 @@ interface ModalHistoryProps {
   open: boolean
   onClose: () => void
   history: SessionHistoryEntry[]
+  onDelete?: (id: string) => void
 }
 
-export function ModalHistory({ open, onClose, history }: ModalHistoryProps) {
+export function ModalHistory({ open, onClose, history, onDelete }: ModalHistoryProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [copiedId, setCopiedId] = useState<string | null>(null)
 
@@ -101,7 +102,7 @@ export function ModalHistory({ open, onClose, history }: ModalHistoryProps) {
                           e.stopPropagation()
                           handleCopyRecap(entry)
                         }}
-                        className={`h-9 px-3 rounded-lg border-2 font-bold text-xs flex items-center gap-1.5 transition active:scale-95 ${
+                        className={`h-9 px-3 rounded-lg border-2 font-bold text-xs flex items-center gap-1.5 transition active:scale-95 cursor-pointer ${
                           isCopied
                             ? 'bg-court text-on-court border-court'
                             : 'bg-paper border-line text-ink hover:bg-surface'
@@ -111,6 +112,21 @@ export function ModalHistory({ open, onClose, history }: ModalHistoryProps) {
                         {isCopied ? <Check size={14} /> : <Copy size={14} />}
                         <span>{isCopied ? 'Tersalin!' : 'Salin Rekap'}</span>
                       </button>
+
+                      {onDelete && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            onDelete(entry.id)
+                          }}
+                          className="w-9 h-9 rounded-lg border-2 border-danger/40 bg-surface text-danger hover:bg-danger/10 flex items-center justify-center active:scale-95 cursor-pointer"
+                          title="Hapus arsip sesi ini"
+                          aria-label={`Hapus riwayat sesi ${entry.date}`}
+                        >
+                          <Trash2 size={15} strokeWidth={2.5} />
+                        </button>
+                      )}
 
                       <div className="text-muted p-1">
                         {isExpanded ? <ChevronUp size={20} /> : <ChevronDown size={20} />}

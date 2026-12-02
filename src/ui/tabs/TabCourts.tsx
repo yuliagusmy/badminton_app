@@ -1,9 +1,20 @@
 import { useState } from 'react'
-import { Play, CheckCircle2, AlertTriangle, Clock, ArrowLeftRight, XCircle, Volume2 } from 'lucide-react'
+import {
+  Play,
+  CheckCircle2,
+  AlertTriangle,
+  Clock,
+  ArrowLeftRight,
+  XCircle,
+  Volume2,
+  History,
+  Trash2,
+  RotateCcw,
+} from 'lucide-react'
 import type { AppState, Court, CourtId, CourtRule, Player } from '../../state/types'
 import type { Action } from '../../state/reducer'
 import { planMatchForCourt } from '../../state/plan'
-import { formatMatchTimer, queueOf } from '../../state/selectors'
+import { formatDuration, formatMatchTimer, queueOf } from '../../state/selectors'
 import { announceMatch } from '../../utils/announce'
 import { SkillBadge, GenderBadge } from '../components/Badges'
 import { ModalSheet } from '../components/ModalSheet'
@@ -30,8 +41,8 @@ export function TabCourts({ state, dispatch, onNavigateToQueue }: TabCourtsProps
   const swapCourt = swapCourtId ? state.courts.find((c) => c.id === swapCourtId) ?? null : null
   const swapCourtPlayers = swapCourt?.match
     ? [...swapCourt.match.team_a, ...swapCourt.match.team_b]
-        .map((id) => playersMap.get(id))
-        .filter((p): p is Player => p !== undefined)
+      .map((id) => playersMap.get(id))
+      .filter((p): p is Player => p !== undefined)
     : []
 
   const handleOpenSwap = (court: Court) => {
@@ -93,6 +104,18 @@ export function TabCourts({ state, dispatch, onNavigateToQueue }: TabCourtsProps
   }
 
   const waitingCount = waitingQueue.length
+  const courtsById = new Map(state.courts.map((c) => [c.id, c.label]))
+  const hasAnyPlayCount = state.players.some((p) => p.play_count > 0)
+  const finishedMatchesDesc = state.session_matches
+    .map((m, index) => ({ match: m, index }))
+    .reverse()
+
+  const formatClock = (ts: number) => {
+    const d = new Date(ts)
+    const hh = String(d.getHours()).padStart(2, '0')
+    const mm = String(d.getMinutes()).padStart(2, '0')
+    return `${hh}:${mm}`
+  }
 
   return (
     <div className="flex flex-col gap-4 pb-28">
@@ -140,6 +163,103 @@ export function TabCourts({ state, dispatch, onNavigateToQueue }: TabCourtsProps
         ))}
       </div>
 
+      {/* RIWAYAT PERTANDINGAN SESI INI */}
+      <section className="rounded-xl border-2 border-line bg-surface p-4 flex flex-col gap-3 shadow-xs">
+        <div className="flex items-center justify-between gap-2 border-b-2 border-line/15 pb-2.5">
+          <div className="flex items-center gap-2 min-w-0">
+            <History size={18} strokeWidth={2.5} className="text-court shrink-0" />
+            <h2 className="font-extrabold text-base font-display uppercase tracking-wide text-ink truncate">
+              Riwayat Pertandingan ({state.session_matches.length} Set)
+            </h2>
+          </div>
+
+          {(state.session_matches.length > 0 || hasAnyPlayCount) && (
+            <button
+              type="button"
+              onClick={() => dispatch({ type: 'SESSION_CLEAR_MATCHES', now: Date.now() })}
+              className="h-8 px-2.5 rounded-lg border border-danger/50 bg-surface text-danger hover:bg-danger/10 text-xs font-bold flex items-center gap-1 shrink-0 active:scale-95 cursor-pointer"
+              title="Hapus semua riwayat match sesi ini & ulang jatah main jadi 0x (kehadiran tetap)"
+            >
+              <RotateCcw size={13} strokeWidth={2.5} />
+              <span>Ulang 0x</span>
+            </button>
+          )}
+        </div>
+
+        {finishedMatchesDesc.length === 0 ? (
+          <p className="text-xs text-muted text-center py-3">
+            Belum ada pertandingan selesai di sesi ini. Setelah menekan <strong>Selesai 1 Set</strong>, riwayat match akan tercatat di sini.
+          </p>
+        ) : (
+          <div className="flex flex-col gap-2">
+            {finishedMatchesDesc.map(({ match: fm, index }) => {
+              const durationMs = Math.max(0, fm.ended_at - fm.started_at)
+              const courtLabel = courtsById.get(fm.court_id) ?? fm.court_id.toUpperCase()
+              const renderPair = (pair: [string, string]) =>
+                pair.map((id, idx) => {
+                  const p = playersMap.get(id)
+                  return (
+                    <span key={id} className="inline-flex items-center gap-1">
+                      <GenderBadge gender={p?.gender} />
+                      <span className="font-bold text-ink">{p?.name ?? id}</span>
+                      {idx === 0 && <span className="text-muted font-normal">&amp;</span>}
+                    </span>
+                  )
+                })
+
+              return (
+                <div
+                  key={`${fm.court_id}-${fm.ended_at}-${index}`}
+                  className="p-3 rounded-lg border border-line/30 bg-paper flex flex-col gap-1.5"
+                >
+                  <div className="flex items-center justify-between gap-2 text-[11px] text-muted">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="px-1.5 py-0.5 rounded bg-ink text-paper font-black text-[10px]">
+                        #{index + 1}
+                      </span>
+                      <span className="font-bold text-ink uppercase">{courtLabel}</span>
+                      <span>•</span>
+                      <span>{formatClock(fm.ended_at)}</span>
+                      <span>•</span>
+                      <span>{formatDuration(durationMs)}</span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        dispatch({
+                          type: 'MATCH_HISTORY_DELETE',
+                          index,
+                          now: Date.now(),
+                        })
+                      }
+                      className="h-7 px-2 rounded border border-danger/40 bg-surface text-danger hover:bg-danger/10 text-[11px] font-bold flex items-center gap-1 shrink-0 active:scale-95 cursor-pointer"
+                      title="Hapus match ini & kurangi 1x jatah main keempat pemain"
+                      aria-label={`Hapus riwayat pertandingan ke-${index + 1}`}
+                    >
+                      <Trash2 size={12} strokeWidth={2.5} />
+                      <span>Hapus</span>
+                    </button>
+                  </div>
+
+                  <div className="text-xs flex flex-wrap items-center gap-x-2 gap-y-1 leading-relaxed">
+                    <span className="inline-flex items-center gap-1.5 flex-wrap">
+                      {renderPair(fm.team_a)}
+                    </span>
+                    <span className="px-1.5 py-0.2 rounded bg-court/15 text-court font-black text-[10px] uppercase">
+                      VS
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 flex-wrap">
+                      {renderPair(fm.team_b)}
+                    </span>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </section>
+
       {/* Modal Tukar Pemain di Lapangan Aktif */}
       <ModalSheet
         open={swapCourt !== null && swapCourt.match !== null}
@@ -160,11 +280,10 @@ export function TabCourts({ state, dispatch, onNavigateToQueue }: TabCourtsProps
                     key={p.id}
                     type="button"
                     onClick={() => setSwapOutId(p.id)}
-                    className={`p-2.5 rounded-lg border-2 text-left flex flex-col gap-1 transition-colors ${
-                      isSelected
+                    className={`p-2.5 rounded-lg border-2 text-left flex flex-col gap-1 transition-colors ${isSelected
                         ? 'border-ink bg-ink text-paper'
                         : 'border-line/30 bg-surface text-ink hover:border-line'
-                    }`}
+                      }`}
                   >
                     <span className="text-[10px] font-bold uppercase tracking-wider opacity-75">
                       {isTeamA ? 'Tim A' : 'Tim B'}
@@ -198,11 +317,10 @@ export function TabCourts({ state, dispatch, onNavigateToQueue }: TabCourtsProps
                     key={p.id}
                     type="button"
                     onClick={() => setSwapInId(p.id)}
-                    className={`p-3 rounded-lg border-2 text-left flex items-center justify-between gap-2 transition-colors ${
-                      isSelected
+                    className={`p-3 rounded-lg border-2 text-left flex items-center justify-between gap-2 transition-colors ${isSelected
                         ? 'border-ink bg-ink text-paper'
                         : 'border-line/30 bg-surface text-ink hover:border-line'
-                    }`}
+                      }`}
                   >
                     <div className="flex items-center gap-2 truncate">
                       <GenderBadge gender={p.gender} />
@@ -312,10 +430,10 @@ function CourtCard({
               {court.rule === 'serious'
                 ? 'Serius'
                 : court.rule === 'fun'
-                ? 'Have Fun'
-                : court.rule === 'xd'
-                ? 'XD Campuran'
-                : 'Campur'}
+                  ? 'Have Fun'
+                  : court.rule === 'xd'
+                    ? 'XD Campuran'
+                    : 'Campur'}
             </span>
           ) : (
             <select
