@@ -1,9 +1,21 @@
 import { useState } from 'react'
-import { Plus, Search, Pause, Play, Edit2, Trash2, ClipboardList, CheckCircle2 } from 'lucide-react'
-import type { AppState, Mode, Player, Skill } from '../../state/types'
+import {
+  Plus,
+  Search,
+  Pause,
+  Play,
+  Edit2,
+  Trash2,
+  ClipboardList,
+  CheckCircle2,
+  CheckCheck,
+  XCircle,
+  ArrowLeftRight,
+} from 'lucide-react'
+import type { AppState, Player, Skill } from '../../state/types'
 import type { Action } from '../../state/reducer'
 import { validatePlayerName } from '../../state/reducer'
-import { SkillBadge, ModeBadge } from '../components/Badges'
+import { SkillBadge } from '../components/Badges'
 import { ModalSheet } from '../components/ModalSheet'
 import { ModalPasteWhatsApp } from '../components/ModalPasteWhatsApp'
 
@@ -27,9 +39,6 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
   const [editingPlayer, setEditingPlayer] = useState<Player | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
 
-  // Sheet state: pilih mode saat check-in Hadir
-  const [checkInPlayer, setCheckInPlayer] = useState<Player | null>(null)
-
   const players = state.players
   const filtered = players.filter((p) => {
     const matchSearch = p.name.toLowerCase().includes(search.toLowerCase())
@@ -41,6 +50,11 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
 
   const presentCount = players.filter((p) => p.present).length
   const absentCount = players.length - presentCount
+
+  const filteredAbsentIds = filtered.filter((p) => !p.present).map((p) => p.id)
+  const filteredPresentIdleIds = filtered
+    .filter((p) => p.present && p.status !== 'playing')
+    .map((p) => p.id)
 
   const handleSavePlayer = (e: React.FormEvent) => {
     e.preventDefault()
@@ -90,6 +104,7 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
     setAddOpen(true)
   }
 
+  // 1-Tap Check-in: langsung Hadir (default Have Fun), ubah ke Serius cukup 1 ketuk di badge mode
   const handleTogglePresent = (p: Player) => {
     if (p.present) {
       if (p.status === 'playing') {
@@ -106,25 +121,49 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
         now: Date.now(),
       })
     } else {
-      // Wajib memilih mode saat Hadir (PRD & PDD)
-      setCheckInPlayer(p)
+      dispatch({
+        type: 'PLAYER_SET_PRESENT',
+        id: p.id,
+        present: true,
+        mode: 'fun',
+        now: Date.now(),
+      })
     }
   }
 
-  const handleConfirmMode = (mode: Mode) => {
-    if (!checkInPlayer) return
+  const handleToggleMode = (p: Player) => {
+    if (!p.present) return
     dispatch({
-      type: 'PLAYER_SET_PRESENT',
-      id: checkInPlayer.id,
+      type: 'PLAYER_SET_MODE',
+      id: p.id,
+      mode: p.mode === 'serious' ? 'fun' : 'serious',
+    })
+  }
+
+  const handleBulkPresent = () => {
+    if (filteredAbsentIds.length === 0) return
+    dispatch({
+      type: 'PLAYERS_SET_PRESENT_BULK',
+      ids: filteredAbsentIds,
       present: true,
-      mode,
+      mode: 'fun',
       now: Date.now(),
     })
-    setCheckInPlayer(null)
+  }
+
+  const handleBulkAbsent = () => {
+    if (filteredPresentIdleIds.length === 0) return
+    dispatch({
+      type: 'PLAYERS_SET_PRESENT_BULK',
+      ids: filteredPresentIdleIds,
+      present: false,
+      mode: null,
+      now: Date.now(),
+    })
   }
 
   return (
-    <div className="flex flex-col gap-4 pb-28">
+    <div className="flex flex-col gap-4 pb-36">
       {/* Header Tools: Search & Filter Tabs */}
       <div className="flex flex-col gap-2">
         <div className="relative">
@@ -148,7 +187,7 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
           <button
             type="button"
             onClick={() => setFilter('all')}
-            className={`flex-1 h-10 rounded font-semibold text-sm tracking-wide ${
+            className={`flex-1 h-10 rounded font-semibold text-sm tracking-wide cursor-pointer ${
               filter === 'all' ? 'bg-ink text-paper' : 'text-ink hover:bg-paper'
             }`}
           >
@@ -157,7 +196,7 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
           <button
             type="button"
             onClick={() => setFilter('present')}
-            className={`flex-1 h-10 rounded font-semibold text-sm tracking-wide ${
+            className={`flex-1 h-10 rounded font-semibold text-sm tracking-wide cursor-pointer ${
               filter === 'present' ? 'bg-court text-on-court' : 'text-ink hover:bg-paper'
             }`}
           >
@@ -166,13 +205,40 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
           <button
             type="button"
             onClick={() => setFilter('absent')}
-            className={`flex-1 h-10 rounded font-semibold text-sm tracking-wide ${
+            className={`flex-1 h-10 rounded font-semibold text-sm tracking-wide cursor-pointer ${
               filter === 'absent' ? 'bg-muted text-paper' : 'text-ink hover:bg-paper'
             }`}
           >
             Absen ({absentCount})
           </button>
         </div>
+
+        {/* Aksi Batch Cepat: Hadir Semua / Absen Semua */}
+        {players.length > 0 && (filteredAbsentIds.length > 0 || filteredPresentIdleIds.length > 0) && (
+          <div className="flex gap-2">
+            {filteredAbsentIds.length > 0 && (
+              <button
+                type="button"
+                onClick={handleBulkPresent}
+                className="flex-1 h-10 px-3 rounded-lg bg-court text-on-court border-2 border-line font-bold text-xs tracking-wide flex items-center justify-center gap-1.5 active:translate-y-0.5 cursor-pointer"
+              >
+                <CheckCheck size={16} strokeWidth={2.5} />
+                <span>Hadir Semua ({filteredAbsentIds.length})</span>
+              </button>
+            )}
+            {filteredPresentIdleIds.length > 0 && (
+              <button
+                type="button"
+                onClick={handleBulkAbsent}
+                className="h-10 px-3 rounded-lg bg-surface text-muted hover:text-ink border-2 border-line/40 hover:border-line font-bold text-xs tracking-wide flex items-center justify-center gap-1.5 active:translate-y-0.5 cursor-pointer"
+                title="Set semua pemain yang sedang tidak bertanding menjadi Absen"
+              >
+                <XCircle size={15} strokeWidth={2.5} />
+                <span>Absen Semua ({filteredPresentIdleIds.length})</span>
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Tombol Cepat: Tempel List WhatsApp */}
         <button
@@ -181,8 +247,17 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
           className="w-full h-11 rounded-lg border-2 border-dashed border-court bg-court/10 hover:bg-court/15 text-court font-bold text-sm tracking-wide flex items-center justify-center gap-2 active:scale-[0.99] transition cursor-pointer"
         >
           <ClipboardList size={18} strokeWidth={2.5} />
-          <span>Tempel List WhatsApp (H-4 / Hari H)</span>
+          <span>Tempel List WhatsApp (Impor / Absen Massal)</span>
         </button>
+
+        {/* Petunjuk singkat 1-tap mode */}
+        {presentCount > 0 && (
+          <p className="text-[11px] text-muted px-1">
+            Tip: Pemain baru otomatis <strong className="text-ink">Have Fun</strong>. Ketuk label{' '}
+            <strong className="text-ink">HAVE FUN ⇄</strong> pada nama pemain untuk ubah ke{' '}
+            <strong className="text-ink">SERIUS</strong> kapan saja.
+          </p>
+        )}
 
         {/* Notifikasi feedback impor */}
         {notice && (
@@ -207,7 +282,7 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
         <div className="p-6 text-center bg-surface border-2 border-line/30 rounded-lg flex flex-col items-center gap-3">
           <p className="font-semibold text-base text-ink">Belum ada pemain di database.</p>
           <p className="text-sm text-muted">
-            Sudah ada list pemain di WhatsApp grup dari H-4? Tempel langsung tanpa perlu input satu per satu.
+            Sudah ada list pemain di WhatsApp grup? Tempel langsung untuk mengimpor dan langsung menandai kehadiran.
           </p>
           <div className="flex flex-col sm:flex-row gap-2.5 w-full max-w-xs mt-2">
             <button
@@ -251,10 +326,25 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
               >
                 {/* Info Pemain */}
                 <div className="flex flex-col gap-1 min-w-0 flex-1">
-                  <div className="flex items-center gap-2 flex-wrap">
+                  <div className="flex items-center gap-1.5 flex-wrap">
                     <span className="font-bold text-base text-ink truncate">{p.name}</span>
                     <SkillBadge skill={p.skill} />
-                    {p.present && <ModeBadge mode={p.mode} />}
+                    {p.present && (
+                      <button
+                        type="button"
+                        onClick={() => handleToggleMode(p)}
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wider rounded border active:scale-95 transition cursor-pointer ${
+                          p.mode === 'serious'
+                            ? 'bg-ink text-paper border-ink'
+                            : 'bg-surface text-ink border-line hover:bg-paper'
+                        }`}
+                        title="Ketuk untuk ganti mode Have Fun / Serius"
+                        aria-label={`Ubah mode ${p.name}, saat ini ${p.mode === 'serious' ? 'Serius' : 'Have Fun'}`}
+                      >
+                        <span>{p.mode === 'serious' ? 'Serius' : 'Have Fun'}</span>
+                        <ArrowLeftRight size={10} strokeWidth={2.8} />
+                      </button>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-3 text-xs text-muted">
@@ -285,7 +375,7 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
                           now: Date.now(),
                         })
                       }
-                      className={`w-11 h-11 flex items-center justify-center rounded-lg border-2 ${
+                      className={`w-11 h-11 flex items-center justify-center rounded-lg border-2 cursor-pointer ${
                         isResting
                           ? 'bg-ink text-paper border-ink'
                           : 'bg-surface text-ink border-line/30 hover:border-line'
@@ -300,17 +390,17 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
                   <button
                     type="button"
                     onClick={() => openEdit(p)}
-                    className="w-11 h-11 flex items-center justify-center rounded-lg border-2 border-line/30 bg-surface text-ink hover:border-line"
+                    className="w-11 h-11 flex items-center justify-center rounded-lg border-2 border-line/30 bg-surface text-ink hover:border-line cursor-pointer"
                     aria-label={`Edit ${p.name}`}
                   >
                     <Edit2 size={16} strokeWidth={2.5} />
                   </button>
 
-                  {/* Toggle Hadir / Absen */}
+                  {/* Toggle Hadir / Absen (1-Tap) */}
                   <button
                     type="button"
                     onClick={() => handleTogglePresent(p)}
-                    className={`h-11 px-3.5 rounded-lg font-bold text-sm tracking-wide border-2 transition-transform active:translate-y-0.5 ${
+                    className={`h-11 px-3.5 rounded-lg font-bold text-sm tracking-wide border-2 transition-transform active:translate-y-0.5 cursor-pointer ${
                       p.present
                         ? 'bg-court text-on-court border-court'
                         : 'bg-surface text-muted border-line/40 hover:border-line'
@@ -326,23 +416,15 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
         </div>
       )}
 
-      {/* Floating Action Buttons: Tempel WA & Tambah Manual */}
-      <div className="fixed bottom-20 right-4 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 z-40 max-w-md w-full px-4 pointer-events-none flex justify-end gap-2.5">
-        <button
-          type="button"
-          onClick={() => setWaOpen(true)}
-          className="pointer-events-auto h-13 px-4 rounded-xl bg-court text-on-court font-bold text-sm tracking-wide border-2 border-line shadow-lg flex items-center gap-2 active:translate-y-1 cursor-pointer"
-        >
-          <ClipboardList size={19} strokeWidth={2.5} />
-          <span>Tempel WA</span>
-        </button>
+      {/* Floating Action Buttons: Tambah Manual */}
+      <div className="fixed bottom-20 right-4 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 z-40 max-w-2xl w-full px-4 pointer-events-none flex justify-end gap-2">
         <button
           type="button"
           onClick={openAdd}
-          className="pointer-events-auto h-13 px-4 rounded-xl bg-kok text-on-kok font-extrabold text-sm tracking-wide border-2 border-line shadow-lg flex items-center gap-1.5 active:translate-y-1 cursor-pointer"
+          className="pointer-events-auto h-12 px-4 rounded-xl bg-kok text-on-kok font-extrabold text-sm tracking-wide border-2 border-line shadow-lg flex items-center gap-1.5 active:translate-y-1 cursor-pointer"
         >
-          <Plus size={20} strokeWidth={3} />
-          <span>+ Manual</span>
+          <Plus size={19} strokeWidth={3} />
+          <span>+ Pemain</span>
         </button>
       </div>
 
@@ -381,7 +463,7 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
                   key={opt.level}
                   type="button"
                   onClick={() => setSkillInput(opt.level as Skill)}
-                  className={`h-12 rounded-lg border-2 font-bold text-xs sm:text-sm tracking-wide ${
+                  className={`h-12 rounded-lg border-2 font-bold text-xs sm:text-sm tracking-wide cursor-pointer ${
                     skillInput === opt.level
                       ? 'bg-ink text-paper border-ink'
                       : 'bg-surface text-ink border-line/40'
@@ -407,7 +489,7 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
                     setAddOpen(false)
                   }
                 }}
-                className="h-12 px-4 rounded-lg border-2 border-danger text-danger font-bold text-sm flex items-center justify-center gap-1.5 hover:bg-danger/10"
+                className="h-12 px-4 rounded-lg border-2 border-danger text-danger font-bold text-sm flex items-center justify-center gap-1.5 hover:bg-danger/10 cursor-pointer"
               >
                 <Trash2 size={18} strokeWidth={2.5} />
                 <span>Hapus</span>
@@ -415,61 +497,12 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
             )}
             <button
               type="submit"
-              className="flex-1 h-12 rounded-lg bg-kok text-on-kok font-extrabold text-base tracking-wide border-2 border-line active:translate-y-0.5"
+              className="flex-1 h-12 rounded-lg bg-kok text-on-kok font-extrabold text-base tracking-wide border-2 border-line active:translate-y-0.5 cursor-pointer"
             >
               Simpan
             </button>
           </div>
         </form>
-      </ModalSheet>
-
-      {/* Modal Check-In: Pilih Mode (Wajib, no hidden default) */}
-      <ModalSheet
-        open={checkInPlayer !== null}
-        onClose={() => setCheckInPlayer(null)}
-        title="Pilih Mode Main Hari Ini"
-      >
-        {checkInPlayer && (
-          <div className="flex flex-col gap-4">
-            <p className="text-sm text-ink leading-relaxed">
-              Tandai <strong className="text-base">{checkInPlayer.name}</strong> sebagai Hadir.
-              Pilih preferensi bermainnya hari ini:
-            </p>
-
-            <div className="flex flex-col gap-2.5">
-              <button
-                type="button"
-                onClick={() => handleConfirmMode('fun')}
-                className="p-4 rounded-xl border-2 border-line bg-surface hover:bg-paper text-left flex flex-col gap-1 active:translate-y-0.5"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-extrabold text-lg text-ink font-display uppercase tracking-wide">
-                    Have Fun (Santai)
-                  </span>
-                  <span className="text-xs font-bold px-2 py-0.5 rounded bg-kok text-on-kok border border-line">
-                    Direkomendasikan
-                  </span>
-                </div>
-                <p className="text-xs text-muted">
-                  Bermain santai, cocok untuk pemula dan pemain jago yang ingin mengimbangi permainan.
-                </p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleConfirmMode('serious')}
-                className="p-4 rounded-xl border-2 border-ink bg-ink text-paper text-left flex flex-col gap-1 active:translate-y-0.5"
-              >
-                <span className="font-extrabold text-lg font-display uppercase tracking-wide">
-                  Serius (Kompetitif)
-                </span>
-                <p className="text-xs text-paper/80">
-                  Reli panjang & tensi tinggi. Hanya dipasangkan dengan level setara (Menengah / Jago).
-                </p>
-              </button>
-            </div>
-          </div>
-        )}
       </ModalSheet>
 
       {/* Modal Tempel List WhatsApp */}
@@ -478,9 +511,17 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
         onClose={() => setWaOpen(false)}
         state={state}
         dispatch={dispatch}
-        onSuccess={(count) => {
-          setFilter('absent')
-          setNotice(`Berhasil mengimpor ${count} pemain dari WhatsApp. Status: Belum Hadir (Absen), siap diverifikasi di Hari-H.`)
+        onSuccess={({ added, checkedIn, markedPresent }) => {
+          if (markedPresent) {
+            setFilter('present')
+            const parts: string[] = []
+            if (added > 0) parts.push(`${added} pemain baru ditambahkan`)
+            if (checkedIn > 0) parts.push(`${checkedIn} pemain ditandai Hadir`)
+            setNotice(`${parts.join(' & ')} (default Have Fun — ketuk label mode untuk ubah ke Serius).`)
+          } else {
+            setFilter('absent')
+            setNotice(`Berhasil menyimpan ${added} pemain baru ke roster (status Absen, siap diabsen saat Hari-H).`)
+          }
         }}
       />
     </div>

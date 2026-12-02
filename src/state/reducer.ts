@@ -19,6 +19,14 @@ export type Action =
   | { type: 'PLAYER_EDIT'; id: string; name: string; skill: Skill }
   | { type: 'PLAYER_DELETE'; id: string }
   | { type: 'PLAYER_SET_PRESENT'; id: string; present: boolean; mode: Mode | null; now: number }
+  | {
+      type: 'PLAYERS_SET_PRESENT_BULK'
+      ids: string[]
+      present: boolean
+      mode: Mode | null
+      now: number
+      modeOverrides?: Record<string, Mode>
+    }
   | { type: 'PLAYER_SET_MODE'; id: string; mode: Mode }
   | { type: 'PLAYER_SET_REST'; id: string; resting: boolean; now: number }
   | {
@@ -52,6 +60,7 @@ export type Action =
       type: 'PLAYERS_IMPORT_BULK'
       players: Array<{ name: string; skill: Skill; hintMode?: Mode }>
       now: number
+      markPresent?: boolean
     }
   | { type: 'SESSION_RESET'; id: string; date: string; now: number }
 
@@ -122,31 +131,74 @@ function reduceCore(state: AppState, action: Action): AppState {
     }
 
     case 'PLAYERS_IMPORT_BULK': {
-      const existingNames = new Set(state.players.map((p) => p.name.trim().toLowerCase()))
+      const existingByName = new Map(state.players.map((p) => [p.name.trim().toLowerCase(), p]))
+      const waiting = state.players.filter((x) => x.status === 'waiting')
+      const minWaiting = waiting.length ? Math.min(...waiting.map((x) => x.play_count)) : 0
+      const markPresent = action.markPresent === true
+
       const newPlayers: Player[] = []
+      const existingToCheckIn = new Map<string, Mode>()
       let counter = 0
+
       for (const item of action.players) {
         const trimmed = item.name.trim()
         const lower = trimmed.toLowerCase()
-        if (!trimmed || trimmed.length > 40 || existingNames.has(lower)) {
+        if (!trimmed || trimmed.length > 40) continue
+
+        const existing = existingByName.get(lower)
+        if (existing) {
+          if (markPresent && !existing.present) {
+            existingToCheckIn.set(existing.id, item.hintMode ?? 'fun')
+          }
           continue
         }
-        existingNames.add(lower)
+
         counter++
-        newPlayers.push({
-          id: `p_${action.now.toString(36)}_${counter}`,
+        const id = `p_${action.now.toString(36)}_${counter}`
+        const mode: Mode | null = markPresent ? (item.hintMode ?? 'fun') : null
+        const created: Player = {
+          id,
           name: trimmed,
           skill: item.skill,
-          present: false,
-          mode: null,
-          status: 'absent',
-          play_count: 0,
-          waiting_since: null,
+          present: markPresent,
+          mode,
+          status: markPresent ? 'waiting' : 'absent',
+          play_count: markPresent ? minWaiting : 0,
+          waiting_since: markPresent ? action.now + counter : null,
           created_at: action.now,
-        })
+        }
+        existingByName.set(lower, created)
+        newPlayers.push(created)
       }
-      if (newPlayers.length === 0) return state
-      return { ...state, players: [...state.players, ...newPlayers] }
+
+      if (newPlayers.length === 0 && existingToCheckIn.size === 0) return state
+
+      let checkInOffset = 0
+      const updatedExisting = state.players.map((p) => {
+        const mode = existingToCheckIn.get(p.id)
+        if (!mode) return p
+        checkInOffset++
+        return {
+          ...p,
+          present: true,
+          mode,
+          status: 'waiting' as const,
+          play_count: Math.max(p.play_count, minWaiting),
+          waiting_since: action.now + newPlayers.length + checkInOffset,
+        }
+      })
+
+      const anyMarkedPresent = markPresent && (newPlayers.length > 0 || existingToCheckIn.size > 0)
+      return {
+        ...state,
+        players: [...updatedExisting, ...newPlayers],
+        settings: anyMarkedPresent
+          ? { ...state.settings, session_started_at: state.settings.session_started_at ?? action.now }
+          : state.settings,
+        undo: anyMarkedPresent
+          ? { label: 'Absen massal dari WA', expires_at: action.now + UNDO_MS, state: snapshot(state) }
+          : state.undo,
+      }
     }
 
     case 'PLAYER_EDIT': {
@@ -209,6 +261,58 @@ function reduceCore(state: AppState, action: Action): AppState {
 
     case 'PLAYER_SET_MODE': {
       return mapPlayer(state, action.id, (p) => (p.present ? { ...p, mode: action.mode } : p))
+    }
+
+    case 'PLAYERS_SET_PRESENT_BULK': {
+      const idSet = new Set(action.ids)
+      if (idSet.size === 0) return state
+
+      if (action.present) {
+        const defaultMode: Mode = action.mode ?? 'fun'
+        const waiting = state.players.filter((x) => x.status === 'waiting')
+        const minWaiting = waiting.length ? Math.min(...waiting.map((x) => x.play_count)) : 0
+        let changed = 0
+        const players = state.players.map((p) => {
+          if (!idSet.has(p.id) || p.present) return p
+          changed++
+          const mode = action.modeOverrides?.[p.id] ?? defaultMode
+          return {
+            ...p,
+            present: true,
+            mode,
+            status: 'waiting' as const,
+            play_count: Math.max(p.play_count, minWaiting),
+            waiting_since: action.now + changed,
+          }
+        })
+        if (changed === 0) return state
+        return {
+          ...state,
+          players,
+          settings: { ...state.settings, session_started_at: state.settings.session_started_at ?? action.now },
+          undo: { label: `${changed} pemain ditandai Hadir`, expires_at: action.now + UNDO_MS, state: snapshot(state) },
+        }
+      }
+
+      // Batch absen: lewati pemain yang sedang bertanding di lapangan agar match tidak rusak
+      let changed = 0
+      const players = state.players.map((p) => {
+        if (!idSet.has(p.id) || !p.present || p.status === 'playing') return p
+        changed++
+        return {
+          ...p,
+          present: false,
+          mode: null,
+          status: 'absent' as const,
+          waiting_since: null,
+        }
+      })
+      if (changed === 0) return state
+      return {
+        ...state,
+        players,
+        undo: { label: `${changed} pemain diset Absen`, expires_at: action.now + UNDO_MS, state: snapshot(state) },
+      }
     }
 
     case 'PLAYER_SET_REST': {

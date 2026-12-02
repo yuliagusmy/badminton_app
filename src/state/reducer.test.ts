@@ -87,6 +87,52 @@ describe('roster', () => {
     expect(s.players.every((p) => p.play_count === 0)).toBe(true)
     expect(validateState(s)).toEqual([])
   })
+
+  it('PLAYERS_SET_PRESENT_BULK menandai banyak pemain hadir sekaligus dan bisa di-undo', () => {
+    let s = createInitialState(3)
+    for (let i = 0; i < 6; i++) {
+      s = reducer(s, { type: 'PLAYER_ADD', id: `b${i}`, name: `Batch ${i}`, skill: 2, now: tick() })
+    }
+    const at = tick()
+    s = reducer(s, {
+      type: 'PLAYERS_SET_PRESENT_BULK',
+      ids: s.players.map((p) => p.id),
+      present: true,
+      mode: 'fun',
+      now: at,
+    })
+    expect(s.players.every((p) => p.present && p.mode === 'fun' && p.status === 'waiting')).toBe(true)
+    expect(s.next_match).not.toBeNull()
+    expect(validateState(s)).toEqual([])
+    s = reducer(s, { type: 'UNDO', now: at + 500 })
+    expect(s.players.every((p) => !p.present && p.status === 'absent')).toBe(true)
+  })
+
+  it('PLAYERS_IMPORT_BULK dengan markPresent langsung menghadirkan pemain baru dan lama yang cocok', () => {
+    let s = reducer(createInitialState(3), {
+      type: 'PLAYER_ADD',
+      id: 'old1',
+      name: 'Caca',
+      skill: 1,
+      now: tick(),
+    })
+    s = reducer(s, {
+      type: 'PLAYERS_IMPORT_BULK',
+      players: [
+        { name: 'Caca', skill: 2, hintMode: 'serious' },
+        { name: 'Dhika', skill: 2, hintMode: 'fun' },
+        { name: 'Payyad', skill: 3, hintMode: 'serious' },
+      ],
+      now: tick(),
+      markPresent: true,
+    })
+    expect(s.players).toHaveLength(3)
+    expect(s.players.every((p) => p.present && p.status === 'waiting')).toBe(true)
+    expect(s.players.find((p) => p.name === 'Caca')?.mode).toBe('serious')
+    expect(s.players.find((p) => p.name === 'Dhika')?.mode).toBe('fun')
+    expect(s.players.find((p) => p.name === 'Payyad')?.mode).toBe('serious')
+    expect(validateState(s)).toEqual([])
+  })
 })
 
 describe('lapangan', () => {

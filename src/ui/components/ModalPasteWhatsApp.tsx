@@ -10,7 +10,7 @@ interface ModalPasteWhatsAppProps {
   onClose: () => void
   state: AppState
   dispatch: (action: Action) => void
-  onSuccess?: (count: number) => void
+  onSuccess?: (result: { added: number; checkedIn: number; markedPresent: boolean }) => void
 }
 
 export function ModalPasteWhatsApp({
@@ -22,6 +22,7 @@ export function ModalPasteWhatsApp({
 }: ModalPasteWhatsAppProps) {
   const [rawText, setRawText] = useState('')
   const [defaultSkill, setDefaultSkill] = useState<Skill>(2)
+  const [markPresent, setMarkPresent] = useState(true)
 
   // Parse secara real-time saat pengguna mengetik/menempel teks
   const { players: parsedPlayers } = useMemo<{ players: ParsedWhatsAppPlayer[] }>(() => {
@@ -30,22 +31,32 @@ export function ModalPasteWhatsApp({
   }, [rawText, defaultSkill])
 
   // Cek duplikasi terhadap pemain yang sudah ada di roster
-  const existingNames = useMemo(() => {
-    return new Set(state.players.map((p) => p.name.trim().toLowerCase()))
+  const existingByName = useMemo(() => {
+    return new Map(state.players.map((p) => [p.name.trim().toLowerCase(), p]))
   }, [state.players])
 
-  const { newPlayers, duplicateCount } = useMemo(() => {
+  const { newPlayers, existingAbsentCount, alreadyPresentCount } = useMemo(() => {
     const fresh: ParsedWhatsAppPlayer[] = []
-    let dupes = 0
+    let existingAbsent = 0
+    let alreadyPresent = 0
     for (const p of parsedPlayers) {
-      if (existingNames.has(p.cleanName.toLowerCase())) {
-        dupes++
-      } else {
+      const existing = existingByName.get(p.cleanName.toLowerCase())
+      if (!existing) {
         fresh.push(p)
+      } else if (existing.present) {
+        alreadyPresent++
+      } else {
+        existingAbsent++
       }
     }
-    return { newPlayers: fresh, duplicateCount: dupes }
-  }, [parsedPlayers, existingNames])
+    return {
+      newPlayers: fresh,
+      existingAbsentCount: existingAbsent,
+      alreadyPresentCount: alreadyPresent,
+    }
+  }, [parsedPlayers, existingByName])
+
+  const actionableCount = markPresent ? newPlayers.length + existingAbsentCount : newPlayers.length
 
   const handlePasteFromClipboard = async () => {
     try {
@@ -59,22 +70,24 @@ export function ModalPasteWhatsApp({
   }
 
   const handleImport = () => {
-    if (newPlayers.length === 0) return
+    if (actionableCount === 0) return
 
     dispatch({
       type: 'PLAYERS_IMPORT_BULK',
-      players: newPlayers.map((p) => ({
+      players: parsedPlayers.map((p) => ({
         name: p.cleanName,
         skill: p.skill,
         hintMode: p.hintMode,
       })),
       now: Date.now(),
+      markPresent,
     })
 
-    const count = newPlayers.length
+    const added = newPlayers.length
+    const checkedIn = markPresent ? newPlayers.length + existingAbsentCount : 0
     setRawText('')
     onClose()
-    if (onSuccess) onSuccess(count)
+    if (onSuccess) onSuccess({ added, checkedIn, markedPresent: markPresent })
   }
 
   return (
@@ -85,7 +98,7 @@ export function ModalPasteWhatsApp({
     >
       <div className="flex flex-col gap-4">
         <p className="text-sm text-muted">
-          Salin seluruh chat list dari grup WA (termasuk nomor, emoji ✅, judul, dll). Sistem akan mengekstrak nama pemain secara otomatis.
+          Salin seluruh chat list dari grup WA (termasuk nomor, emoji ✅, judul, dll). Bisa dipakai untuk impor pemain baru sekaligus absen massal di Hari-H.
         </p>
 
         {/* Textarea Input */}
@@ -97,7 +110,7 @@ export function ModalPasteWhatsApp({
             <button
               type="button"
               onClick={handlePasteFromClipboard}
-              className="text-xs font-bold text-court hover:underline flex items-center gap-1"
+              className="text-xs font-bold text-court hover:underline flex items-center gap-1 cursor-pointer"
             >
               <ClipboardList size={14} />
               <span>Tempel dari Clipboard</span>
@@ -106,7 +119,7 @@ export function ModalPasteWhatsApp({
 
           <textarea
             id="wa-input"
-            rows={7}
+            rows={6}
             value={rawText}
             onChange={(e) => setRawText(e.target.value)}
             placeholder={`Contoh:\nList bulutangkis Kamis (22/10)\n1. Caca✅\n2. Dhika✅\n3. Amell (fun)\n4. payyad (serius)\n5. aguss`}
@@ -114,10 +127,28 @@ export function ModalPasteWhatsApp({
           />
         </div>
 
+        {/* Toggle Langsung Hadir (Hari-H) */}
+        <label className="p-3 rounded-lg border-2 border-court/50 bg-court/10 flex items-center justify-between gap-3 cursor-pointer select-none">
+          <div className="flex flex-col gap-0.5">
+            <span className="text-xs font-extrabold uppercase tracking-wide text-ink">
+              Langsung tandai Hadir (Hari-H)
+            </span>
+            <span className="text-[11px] text-muted">
+              Default <strong className="text-ink">Have Fun</strong> (atau sesuai tulisan <code>(serius)</code> di list). Matikan jika baru H-4.
+            </span>
+          </div>
+          <input
+            type="checkbox"
+            checked={markPresent}
+            onChange={(e) => setMarkPresent(e.target.checked)}
+            className="w-5 h-5 accent-court shrink-0 cursor-pointer"
+          />
+        </label>
+
         {/* Pilihan Level Default */}
         <div className="flex flex-col gap-1.5">
           <label className="text-xs font-bold uppercase tracking-wide text-ink">
-            Level Default (jika tidak tertulis di list)
+            Level Default (untuk nama baru)
           </label>
           <div className="grid grid-cols-3 gap-2">
             {[
@@ -129,7 +160,7 @@ export function ModalPasteWhatsApp({
                 key={opt.level}
                 type="button"
                 onClick={() => setDefaultSkill(opt.level as Skill)}
-                className={`h-11 rounded-lg border-2 font-bold text-xs tracking-wide transition ${
+                className={`h-11 rounded-lg border-2 font-bold text-xs tracking-wide transition cursor-pointer ${
                   defaultSkill === opt.level
                     ? 'bg-ink text-paper border-ink'
                     : 'bg-surface text-ink border-line/40'
@@ -143,39 +174,54 @@ export function ModalPasteWhatsApp({
 
         {/* Pratinjau Hasil Ekstraksi */}
         {parsedPlayers.length > 0 && (
-          <div className="p-3 rounded-lg bg-surface border-2 border-line/40 flex flex-col gap-2.5">
-            <div className="flex items-center justify-between text-xs">
+          <div className="p-3 rounded-lg bg-surface border-2 border-line/40 flex flex-col gap-2">
+            <div className="flex items-center justify-between flex-wrap gap-1 text-xs">
               <span className="font-bold text-ink flex items-center gap-1.5">
                 <Sparkles size={14} className="text-court" />
                 Terdeteksi: <strong>{parsedPlayers.length} nama</strong>
               </span>
-              {duplicateCount > 0 && (
-                <span className="text-muted flex items-center gap-1">
-                  <AlertCircle size={13} className="text-danger" />
-                  {duplicateCount} sudah ada di roster (dilewati)
-                </span>
-              )}
+              <span className="text-muted text-[11px]">
+                {newPlayers.length > 0 && `${newPlayers.length} baru`}
+                {newPlayers.length > 0 && existingAbsentCount > 0 && ' · '}
+                {existingAbsentCount > 0 &&
+                  (markPresent
+                    ? `${existingAbsentCount} lama akan ditandai Hadir`
+                    : `${existingAbsentCount} sudah ada di roster`)}
+                {alreadyPresentCount > 0 && ` · ${alreadyPresentCount} sudah Hadir`}
+              </span>
             </div>
 
-            {/* List nama yang siap diimpor */}
-            <div className="max-h-36 overflow-y-auto flex flex-wrap gap-1.5 p-1 bg-paper/60 rounded border border-line/20">
-              {newPlayers.map((p, idx) => (
-                <span
-                  key={idx}
-                  className="px-2 py-1 rounded bg-surface border border-line/40 text-xs font-semibold text-ink flex items-center gap-1"
-                >
-                  <span className="text-muted text-[10px]">{idx + 1}.</span>
-                  {p.cleanName}
-                  {p.hintMode && (
-                    <span className="text-[10px] px-1 rounded bg-court/10 text-court font-bold">
-                      {p.hintMode}
-                    </span>
-                  )}
-                </span>
-              ))}
-              {newPlayers.length === 0 && (
-                <p className="text-xs text-muted p-2 text-center w-full">
-                  Semua nama yang terdeteksi sudah terdaftar di roster.
+            <div className="max-h-32 overflow-y-auto flex flex-wrap gap-1.5 p-1 bg-paper/60 rounded border border-line/20">
+              {parsedPlayers.map((p, idx) => {
+                const existing = existingByName.get(p.cleanName.toLowerCase())
+                const isAlreadyPresent = existing?.present === true
+                return (
+                  <span
+                    key={idx}
+                    className={`px-2 py-1 rounded border text-xs font-semibold flex items-center gap-1 ${
+                      isAlreadyPresent
+                        ? 'bg-paper border-line/20 text-muted line-through'
+                        : 'bg-surface border-line/40 text-ink'
+                    }`}
+                  >
+                    <span className="text-muted text-[10px]">{idx + 1}.</span>
+                    {p.cleanName}
+                    {p.hintMode && (
+                      <span className="text-[10px] px-1 rounded bg-court/10 text-court font-bold">
+                        {p.hintMode}
+                      </span>
+                    )}
+                  </span>
+                )
+              })}
+              {actionableCount === 0 && (
+                <p className="text-xs text-muted p-2 text-center w-full flex items-center justify-center gap-1">
+                  <AlertCircle size={13} />
+                  <span>
+                    {markPresent
+                      ? 'Semua nama di list sudah berstatus Hadir.'
+                      : 'Semua nama yang terdeteksi sudah terdaftar di roster.'}
+                  </span>
                 </p>
               )}
             </div>
@@ -187,22 +233,26 @@ export function ModalPasteWhatsApp({
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 h-12 rounded-lg border-2 border-line/40 bg-surface font-bold text-sm tracking-wide text-ink active:translate-y-0.5"
+            className="flex-1 h-12 rounded-lg border-2 border-line/40 bg-surface font-bold text-sm tracking-wide text-ink active:translate-y-0.5 cursor-pointer"
           >
             Batal
           </button>
           <button
             type="button"
-            disabled={newPlayers.length === 0}
+            disabled={actionableCount === 0}
             onClick={handleImport}
             className={`flex-1 h-12 rounded-lg border-2 border-line font-bold text-sm tracking-wide flex items-center justify-center gap-2 transition active:translate-y-0.5 ${
-              newPlayers.length > 0
+              actionableCount > 0
                 ? 'bg-court text-on-court shadow-md cursor-pointer'
                 : 'bg-muted/30 text-muted border-line/20 cursor-not-allowed opacity-60'
             }`}
           >
             <Check size={18} strokeWidth={2.5} />
-            <span>Impor {newPlayers.length > 0 ? `${newPlayers.length} Pemain` : ''}</span>
+            <span>
+              {markPresent
+                ? `Hadir (${actionableCount})`
+                : `Impor (${actionableCount})`}
+            </span>
           </button>
         </div>
       </div>
