@@ -134,11 +134,11 @@ function reduceCore(state: AppState, action: Action): AppState {
         existingNames.add(lower)
         counter++
         newPlayers.push({
-          id: `p_${action.now.toString(36)}_${counter}_${Math.random().toString(36).slice(2, 6)}`,
+          id: `p_${action.now.toString(36)}_${counter}`,
           name: trimmed,
           skill: item.skill,
           present: false,
-          mode: item.hintMode ?? null,
+          mode: null,
           status: 'absent',
           play_count: 0,
           waiting_since: null,

@@ -5,16 +5,22 @@ import {
   ClipboardCheck,
   Settings as SettingsIcon,
   AlertCircle,
+  Cloud,
+  CloudOff,
+  RefreshCw,
+  WifiOff,
 } from 'lucide-react'
 import { useLocalStorageState } from './storage/useLocalStorageState'
 import { createInitialState, loadState, STORAGE_KEY } from './state/schema'
 import { reducer, type Action } from './state/reducer'
 import type { AppState } from './state/types'
 import { requestPersistentStorage } from './storage/persist'
+import { useRoomSync } from './sync/useRoomSync'
 import { TabCourts } from './ui/tabs/TabCourts'
 import { TabQueue } from './ui/tabs/TabQueue'
 import { TabRoster } from './ui/tabs/TabRoster'
 import { SheetSettings } from './ui/components/SheetSettings'
+import { ModalRoomSync } from './ui/components/ModalRoomSync'
 import { ToastUndo } from './ui/components/ToastUndo'
 
 type ActiveTab = 'courts' | 'queue' | 'roster'
@@ -26,13 +32,33 @@ export default function App() {
     { load: loadState }
   )
 
-  // Single source of truth: reducer langsung memperbarui state + localStorage
-  // sehingga Impor JSON dan sinkronisasi antar tab langsung tercermin di UI.
+  const sync = useRoomSync(state, setPersistedState)
+  const { pushAction, pushReplace, roomCode } = sync
+
+  // Single source of truth: reducer memperbarui state + localStorage secara optimistik,
+  // lalu pushAction mengirim aksi ke ruang cloud bila Multi-Admin aktif.
   const dispatchAction = useCallback(
     (action: Action) => {
       setPersistedState((prev) => reducer(prev, action))
+      pushAction(action)
     },
-    [setPersistedState]
+    [setPersistedState, pushAction]
+  )
+
+  const handleImportJson = useCallback(
+    (json: string) => {
+      const ok = controls.importJson(json)
+      if (ok && roomCode) {
+        try {
+          const parsed = loadState(JSON.parse(json))
+          if (parsed.ok) void pushReplace(parsed.value)
+        } catch {
+          // Sudah divalidasi oleh controls.importJson
+        }
+      }
+      return ok
+    },
+    [controls, roomCode, pushReplace]
   )
 
   const [dismissedExternalCount, setDismissedExternalCount] = useState(0)
@@ -58,8 +84,9 @@ export default function App() {
     return hasPresent ? 'courts' : 'roster'
   })
 
-  // Sheet Pengaturan
+  // Sheet Pengaturan & Modal Sync Multi-Admin
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [syncOpen, setSyncOpen] = useState(false)
 
   // Request Persistent Storage & WakeLock (termasuk re-acquire saat tab aktif kembali)
   useEffect(() => {
@@ -73,7 +100,7 @@ export default function App() {
         if ('wakeLock' in navigator && document.visibilityState === 'visible') {
           const sentinel = await navigator.wakeLock.request('screen')
           if (disposed) {
-            sentinel.release().catch(() => {})
+            sentinel.release().catch(() => { })
           } else {
             wakeLock = sentinel
           }
@@ -96,7 +123,7 @@ export default function App() {
       disposed = true
       document.removeEventListener('visibilitychange', handleVisibilityChange)
       if (wakeLock) {
-        wakeLock.release().catch(() => {})
+        wakeLock.release().catch(() => { })
       }
     }
   }, [])
@@ -118,18 +145,51 @@ export default function App() {
           </span>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setSyncOpen(true)}
+            className={`h-9 px-2.5 rounded-lg border-2 text-xs font-bold flex items-center gap-1.5 active:translate-y-0.5 cursor-pointer ${
+              sync.roomCode
+                ? sync.status === 'offline' || sync.status === 'error'
+                  ? 'border-danger/60 bg-danger/10 text-danger'
+                  : 'border-court bg-court/10 text-court'
+                : 'border-line/30 bg-paper text-muted hover:border-line hover:text-ink'
+            }`}
+            aria-label="Sinkronisasi Multi-Admin"
+            title={sync.roomCode ? `Terhubung ke ruang ${sync.roomCode}` : 'Aktifkan Sync Multi-Admin'}
+          >
+            {sync.roomCode ? (
+              sync.status === 'offline' ? (
+                <WifiOff size={14} strokeWidth={2.5} />
+              ) : sync.status === 'syncing' ? (
+                <RefreshCw size={14} strokeWidth={2.5} className="animate-spin" />
+              ) : (
+                <Cloud size={14} strokeWidth={2.5} />
+              )
+            ) : (
+              <CloudOff size={14} strokeWidth={2.3} />
+            )}
+            <span className={sync.roomCode ? 'font-mono tracking-wider' : ''}>
+              {sync.roomCode
+                ? sync.pendingCount > 0
+                  ? `${sync.roomCode} (${sync.pendingCount})`
+                  : sync.roomCode
+                : 'Sync'}
+            </span>
+          </button>
+
           <span
-            className="text-xs font-bold uppercase tracking-wide px-2.5 py-1 rounded-full border border-line/40 bg-paper text-muted"
+            className="hidden sm:inline-flex text-xs font-bold uppercase tracking-wide px-2.5 py-1 rounded-full border border-line/40 bg-paper text-muted"
             title="Pemain yang hadir saat ini"
           >
-            Hadir: <strong className="text-ink">{presentCount}</strong> / {totalCount}
+            Hadir: <strong className="text-ink ml-1">{presentCount}</strong>/{totalCount}
           </span>
 
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
-            className="w-10 h-10 flex items-center justify-center rounded-lg border-2 border-line/30 bg-surface text-ink hover:border-line active:translate-y-0.5"
+            className="w-10 h-10 flex items-center justify-center rounded-lg border-2 border-line/30 bg-surface text-ink hover:border-line active:translate-y-0.5 cursor-pointer"
             aria-label="Buka Pengaturan"
           >
             <SettingsIcon size={20} strokeWidth={2.2} />
@@ -194,11 +254,10 @@ export default function App() {
         <button
           type="button"
           onClick={() => setCurrentTab('courts')}
-          className={`flex-1 flex flex-col items-center justify-center gap-1 active:translate-y-0.5 transition-colors ${
-            currentTab === 'courts'
-              ? 'text-court font-black bg-court/10 border-t-4 border-court'
-              : 'text-muted font-bold hover:text-ink'
-          }`}
+          className={`flex-1 flex flex-col items-center justify-center gap-1 active:translate-y-0.5 transition-colors ${currentTab === 'courts'
+            ? 'text-court font-black bg-court/10 border-t-4 border-court'
+            : 'text-muted font-bold hover:text-ink'
+            }`}
         >
           <LayoutGrid size={22} strokeWidth={2.5} />
           <span className="text-[11px] font-display uppercase tracking-wider">
@@ -209,11 +268,10 @@ export default function App() {
         <button
           type="button"
           onClick={() => setCurrentTab('queue')}
-          className={`flex-1 flex flex-col items-center justify-center gap-1 active:translate-y-0.5 transition-colors ${
-            currentTab === 'queue'
-              ? 'text-court font-black bg-court/10 border-t-4 border-court'
-              : 'text-muted font-bold hover:text-ink'
-          }`}
+          className={`flex-1 flex flex-col items-center justify-center gap-1 active:translate-y-0.5 transition-colors ${currentTab === 'queue'
+            ? 'text-court font-black bg-court/10 border-t-4 border-court'
+            : 'text-muted font-bold hover:text-ink'
+            }`}
         >
           <ListOrdered size={22} strokeWidth={2.5} />
           <span className="text-[11px] font-display uppercase tracking-wider">
@@ -224,11 +282,10 @@ export default function App() {
         <button
           type="button"
           onClick={() => setCurrentTab('roster')}
-          className={`flex-1 flex flex-col items-center justify-center gap-1 active:translate-y-0.5 transition-colors ${
-            currentTab === 'roster'
-              ? 'text-court font-black bg-court/10 border-t-4 border-court'
-              : 'text-muted font-bold hover:text-ink'
-          }`}
+          className={`flex-1 flex flex-col items-center justify-center gap-1 active:translate-y-0.5 transition-colors ${currentTab === 'roster'
+            ? 'text-court font-black bg-court/10 border-t-4 border-court'
+            : 'text-muted font-bold hover:text-ink'
+            }`}
         >
           <ClipboardCheck size={22} strokeWidth={2.5} />
           <span className="text-[11px] font-display uppercase tracking-wider">
@@ -254,7 +311,14 @@ export default function App() {
         dispatch={dispatchAction}
         theme={theme}
         onToggleTheme={toggleTheme}
-        onImport={(json) => controls.importJson(json)}
+        onImport={handleImportJson}
+      />
+
+      {/* MODAL SYNC MULTI-ADMIN */}
+      <ModalRoomSync
+        open={syncOpen}
+        onClose={() => setSyncOpen(false)}
+        sync={sync}
       />
     </div>
   )

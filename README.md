@@ -29,9 +29,10 @@ Aplikasi ini dioperasikan menggunakan **1 HP Admin di pinggir lapangan (GOR)** d
    - Kotak preview 4 pemain persiapan lengkap dengan alasan pembagian tim dan **Manual Swap (Tukar Pemain)**.
    - **Riwayat Sesi Komunitas** otomatis saat Reset Sesi Harian, lengkap dengan tombol **Salin Rekap** siap tempel ke grup WhatsApp.
 
-5. **Offline-First & PWA Installable:**
+5. **Multi-Admin Cloud Sync & Offline-First PWA:**
+   - **Sync Multi-Admin (2+ HP):** Buat ruang sinkronisasi (kode 6 karakter / link `?room=XXXXXX`) sehingga beberapa HP admin dapat mengatur absensi, lapangan, dan antrean secara bersamaan dengan dukungan antrean offline otomatis.
    - Dilengkapi Service Worker & Web App Manifest via `vite-plugin-pwa` (ikon PNG & SVG untuk Android/iOS Home Screen).
-   - Data tersimpan persisten di LocalStorage dengan proteksi karantina data korup, sinkronisasi antar tab, & backup Ekspor/Impor JSON.
+   - Data tersimpan persisten di LocalStorage + Vercel Blob (private) & Runtime Cache, dengan proteksi karantina data korup & backup Ekspor/Impor JSON.
    - Layar otomatis dijaga tetap menyala (*Screen Wake Lock API*) dengan re-acquire otomatis saat kembali ke aplikasi.
 
 ---
@@ -41,8 +42,9 @@ Aplikasi ini dioperasikan menggunakan **1 HP Admin di pinggir lapangan (GOR)** d
 - **Framework:** React 19 + TypeScript + Vite 8
 - **Styling:** Tailwind CSS v4 + Font lokal Barlow & Barlow Condensed
 - **Icons:** Lucide React
+- **Backend Sync:** Vercel Functions (`api/rooms.ts`) + Vercel Blob (private) + Vercel Runtime Cache
 - **PWA:** `vite-plugin-pwa` (Workbox precaching)
-- **Testing:** Vitest (72 unit & property-based tests)
+- **Testing:** Vitest (75 unit & property-based tests)
 
 ---
 
