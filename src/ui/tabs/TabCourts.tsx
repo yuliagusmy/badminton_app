@@ -9,7 +9,6 @@ import {
   Volume2,
   History,
   Trash2,
-  RotateCcw,
 } from 'lucide-react'
 import type { AppState, Court, CourtId, CourtRule, Player } from '../../state/types'
 import type { Action } from '../../state/reducer'
@@ -105,7 +104,6 @@ export function TabCourts({ state, dispatch, onNavigateToQueue }: TabCourtsProps
 
   const waitingCount = waitingQueue.length
   const courtsById = new Map(state.courts.map((c) => [c.id, c.label]))
-  const hasAnyPlayCount = state.players.some((p) => p.play_count > 0)
   const finishedMatchesDesc = state.session_matches
     .map((m, index) => ({ match: m, index }))
     .reverse()
@@ -172,18 +170,6 @@ export function TabCourts({ state, dispatch, onNavigateToQueue }: TabCourtsProps
               Riwayat Pertandingan ({state.session_matches.length} Set)
             </h2>
           </div>
-
-          {(state.session_matches.length > 0 || hasAnyPlayCount) && (
-            <button
-              type="button"
-              onClick={() => dispatch({ type: 'SESSION_CLEAR_MATCHES', now: Date.now() })}
-              className="h-8 px-2.5 rounded-lg border border-danger/50 bg-surface text-danger hover:bg-danger/10 text-xs font-bold flex items-center gap-1 shrink-0 active:scale-95 cursor-pointer"
-              title="Hapus semua riwayat match sesi ini & ulang jatah main jadi 0x (kehadiran tetap)"
-            >
-              <RotateCcw size={13} strokeWidth={2.5} />
-              <span>Ulang 0x</span>
-            </button>
-          )}
         </div>
 
         {finishedMatchesDesc.length === 0 ? (
@@ -226,13 +212,20 @@ export function TabCourts({ state, dispatch, onNavigateToQueue }: TabCourtsProps
 
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        if (
+                          !window.confirm(
+                            `Hapus riwayat pertandingan #${index + 1} (${courtLabel})? Hitungan main keempat pemain akan dikurangi 1x.`,
+                          )
+                        ) {
+                          return
+                        }
                         dispatch({
                           type: 'MATCH_HISTORY_DELETE',
                           index,
                           now: Date.now(),
                         })
-                      }
+                      }}
                       className="h-7 px-2 rounded border border-danger/40 bg-surface text-danger hover:bg-danger/10 text-[11px] font-bold flex items-center gap-1 shrink-0 active:scale-95 cursor-pointer"
                       title="Hapus match ini & kurangi 1x jatah main keempat pemain"
                       aria-label={`Hapus riwayat pertandingan ke-${index + 1}`}

@@ -17,7 +17,7 @@ export const UNDO_MS = 10_000
 
 export type Action =
   | { type: 'PLAYER_ADD'; id: string; name: string; skill: Skill; gender?: Gender | null; now: number }
-  | { type: 'PLAYER_EDIT'; id: string; name: string; skill: Skill; gender?: Gender | null }
+  | { type: 'PLAYER_EDIT'; id: string; name: string; skill: Skill; gender?: Gender | null; play_count?: number }
   | { type: 'PLAYER_SET_GENDER'; id: string; gender: Gender | null }
   | { type: 'PLAYER_DELETE'; id: string }
   | { type: 'PLAYER_SET_PRESENT'; id: string; present: boolean; mode: Mode | null; now: number }
@@ -209,11 +209,16 @@ function reduceCore(state: AppState, action: Action): AppState {
 
     case 'PLAYER_EDIT': {
       if (validatePlayerName(state, action.name, action.id)) return state
+      const validPlayCount =
+        typeof action.play_count === 'number' && Number.isInteger(action.play_count) && action.play_count >= 0
+          ? action.play_count
+          : undefined
       return mapPlayer(state, action.id, (p) => ({
         ...p,
         name: action.name.trim(),
         skill: action.skill,
         gender: action.gender !== undefined ? action.gender : p.gender ?? null,
+        play_count: validPlayCount !== undefined ? validPlayCount : p.play_count,
       }))
     }
 

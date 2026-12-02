@@ -241,6 +241,13 @@ export function SheetSettings({
           <button
             type="button"
             onClick={() => {
+              if (
+                !window.confirm(
+                  'Yakin ingin mengulang semua hitungan main jadi 0x dan menghapus riwayat pertandingan sesi ini? Status Hadir pemain tetap dipertahankan.',
+                )
+              ) {
+                return
+              }
               dispatch({ type: 'SESSION_CLEAR_MATCHES', now: Date.now() })
               onClose()
             }}

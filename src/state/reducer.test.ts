@@ -311,6 +311,16 @@ describe('undo dan reset', () => {
     s = reducer(s, { type: 'UNDO', now: delAt + 500 })
     expect(s.session_history).toHaveLength(1)
   })
+
+  it('PLAYER_EDIT dapat mengoreksi play_count secara manual dengan aman', () => {
+    let { state: s } = addPlayers(4)
+    s = reducer(s, { type: 'PLAYER_EDIT', id: 'p0', name: 'Pemain 0', skill: 2, play_count: 3 })
+    expect(s.players.find((p) => p.id === 'p0')?.play_count).toBe(3)
+    // Nilai negatif diabaikan
+    s = reducer(s, { type: 'PLAYER_EDIT', id: 'p0', name: 'Pemain 0', skill: 2, play_count: -1 })
+    expect(s.players.find((p) => p.id === 'p0')?.play_count).toBe(3)
+    expect(validateState(s)).toEqual([])
+  })
 })
 
 function rng(seed: number) {

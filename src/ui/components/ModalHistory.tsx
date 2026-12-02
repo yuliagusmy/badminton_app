@@ -118,6 +118,13 @@ export function ModalHistory({ open, onClose, history, onDelete }: ModalHistoryP
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation()
+                            if (
+                              !window.confirm(
+                                `Yakin ingin menghapus arsip sesi tanggal ${entry.date} (${entry.matches.length} match)?`,
+                              )
+                            ) {
+                              return
+                            }
                             onDelete(entry.id)
                           }}
                           className="w-9 h-9 rounded-lg border-2 border-danger/40 bg-surface text-danger hover:bg-danger/10 flex items-center justify-center active:scale-95 cursor-pointer"

@@ -37,6 +37,7 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
   const [nameInput, setNameInput] = useState('')
   const [skillInput, setSkillInput] = useState<Skill>(2)
   const [genderInput, setGenderInput] = useState<Gender | null>(null)
+  const [playCountInput, setPlayCountInput] = useState(0)
   const [editingPlayer, setEditingPlayer] = useState<Player | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
 
@@ -72,6 +73,7 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
         name: nameInput,
         skill: skillInput,
         gender: genderInput,
+        play_count: playCountInput,
       })
     } else {
       const id = `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`
@@ -89,6 +91,7 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
     setNameInput('')
     setSkillInput(2)
     setGenderInput(null)
+    setPlayCountInput(0)
     setFormError(null)
   }
 
@@ -97,6 +100,7 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
     setNameInput('')
     setSkillInput(2)
     setGenderInput(null)
+    setPlayCountInput(0)
     setFormError(null)
     setAddOpen(true)
   }
@@ -106,6 +110,7 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
     setNameInput(p.name)
     setSkillInput(p.skill)
     setGenderInput(p.gender ?? null)
+    setPlayCountInput(p.play_count)
     setFormError(null)
     setAddOpen(true)
   }
@@ -193,27 +198,24 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
           <button
             type="button"
             onClick={() => setFilter('all')}
-            className={`flex-1 h-10 rounded font-semibold text-sm tracking-wide cursor-pointer ${
-              filter === 'all' ? 'bg-ink text-paper' : 'text-ink hover:bg-paper'
-            }`}
+            className={`flex-1 h-10 rounded font-semibold text-sm tracking-wide cursor-pointer ${filter === 'all' ? 'bg-ink text-paper' : 'text-ink hover:bg-paper'
+              }`}
           >
             Semua ({players.length})
           </button>
           <button
             type="button"
             onClick={() => setFilter('present')}
-            className={`flex-1 h-10 rounded font-semibold text-sm tracking-wide cursor-pointer ${
-              filter === 'present' ? 'bg-court text-on-court' : 'text-ink hover:bg-paper'
-            }`}
+            className={`flex-1 h-10 rounded font-semibold text-sm tracking-wide cursor-pointer ${filter === 'present' ? 'bg-court text-on-court' : 'text-ink hover:bg-paper'
+              }`}
           >
             Hadir ({presentCount})
           </button>
           <button
             type="button"
             onClick={() => setFilter('absent')}
-            className={`flex-1 h-10 rounded font-semibold text-sm tracking-wide cursor-pointer ${
-              filter === 'absent' ? 'bg-muted text-paper' : 'text-ink hover:bg-paper'
-            }`}
+            className={`flex-1 h-10 rounded font-semibold text-sm tracking-wide cursor-pointer ${filter === 'absent' ? 'bg-muted text-paper' : 'text-ink hover:bg-paper'
+              }`}
           >
             Absen ({absentCount})
           </button>
@@ -324,11 +326,10 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
             return (
               <div
                 key={p.id}
-                className={`p-3.5 rounded-lg border-2 flex items-center justify-between gap-3 transition-colors ${
-                  p.present
+                className={`p-3.5 rounded-lg border-2 flex items-center justify-between gap-3 transition-colors ${p.present
                     ? 'bg-surface border-line'
                     : 'bg-paper/80 border-line/30 opacity-75'
-                }`}
+                  }`}
               >
                 {/* Info Pemain */}
                 <div className="flex flex-col gap-1.5 min-w-0 flex-1">
@@ -349,11 +350,10 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
                       <button
                         type="button"
                         onClick={() => handleToggleMode(p)}
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wider rounded border active:scale-95 transition cursor-pointer ${
-                          p.mode === 'serious'
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wider rounded border active:scale-95 transition cursor-pointer ${p.mode === 'serious'
                             ? 'bg-ink text-paper border-ink'
                             : 'bg-surface text-ink border-line hover:bg-paper'
-                        }`}
+                          }`}
                         title="Ketuk untuk ganti mode Have Fun / Serius"
                         aria-label={`Ubah mode ${p.name}, saat ini ${p.mode === 'serious' ? 'Serius' : 'Have Fun'}`}
                       >
@@ -390,11 +390,10 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
                           now: Date.now(),
                         })
                       }
-                      className={`w-11 h-11 flex items-center justify-center rounded-lg border-2 cursor-pointer ${
-                        isResting
+                      className={`w-11 h-11 flex items-center justify-center rounded-lg border-2 cursor-pointer ${isResting
                           ? 'bg-ink text-paper border-ink'
                           : 'bg-surface text-ink border-line/30 hover:border-line'
-                      }`}
+                        }`}
                       aria-label={isResting ? `Lanjut mainkan ${p.name}` : `Istirahatkan ${p.name}`}
                       title={isResting ? 'Lanjut main' : 'Istirahat/Rehat'}
                     >
@@ -415,11 +414,10 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
                   <button
                     type="button"
                     onClick={() => handleTogglePresent(p)}
-                    className={`h-11 px-3.5 rounded-lg font-bold text-sm tracking-wide border-2 transition-transform active:translate-y-0.5 cursor-pointer ${
-                      p.present
+                    className={`h-11 px-3.5 rounded-lg font-bold text-sm tracking-wide border-2 transition-transform active:translate-y-0.5 cursor-pointer ${p.present
                         ? 'bg-court text-on-court border-court'
                         : 'bg-surface text-muted border-line/40 hover:border-line'
-                    }`}
+                      }`}
                     aria-pressed={p.present}
                   >
                     {p.present ? 'HADIR' : 'ABSEN'}
@@ -478,11 +476,10 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
                   key={opt.level}
                   type="button"
                   onClick={() => setSkillInput(opt.level as Skill)}
-                  className={`h-12 rounded-lg border-2 font-bold text-xs sm:text-sm tracking-wide cursor-pointer ${
-                    skillInput === opt.level
+                  className={`h-12 rounded-lg border-2 font-bold text-xs sm:text-sm tracking-wide cursor-pointer ${skillInput === opt.level
                       ? 'bg-ink text-paper border-ink'
                       : 'bg-surface text-ink border-line/40'
-                  }`}
+                    }`}
                 >
                   {opt.label}
                 </button>
@@ -498,11 +495,10 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
               <button
                 type="button"
                 onClick={() => setGenderInput('M')}
-                className={`h-11 rounded-lg border-2 font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer ${
-                  genderInput === 'M'
+                className={`h-11 rounded-lg border-2 font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer ${genderInput === 'M'
                     ? 'bg-[#2563EB] text-white border-[#1D4ED8]'
                     : 'bg-[#EFF6FF] text-[#2563EB] border-[#93C5FD]'
-                }`}
+                  }`}
               >
                 <span className="text-base leading-none">♂</span>
                 <span>Putra</span>
@@ -510,11 +506,10 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
               <button
                 type="button"
                 onClick={() => setGenderInput('F')}
-                className={`h-11 rounded-lg border-2 font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer ${
-                  genderInput === 'F'
+                className={`h-11 rounded-lg border-2 font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer ${genderInput === 'F'
                     ? 'bg-[#DB2777] text-white border-[#BE185D]'
                     : 'bg-[#FDF2F8] text-[#DB2777] border-[#F9A8D4]'
-                }`}
+                  }`}
               >
                 <span className="text-base leading-none">♀</span>
                 <span>Putri</span>
@@ -522,16 +517,50 @@ export function TabRoster({ state, dispatch }: TabRosterProps) {
               <button
                 type="button"
                 onClick={() => setGenderInput(null)}
-                className={`h-11 rounded-lg border-2 font-bold text-xs cursor-pointer ${
-                  genderInput === null
+                className={`h-11 rounded-lg border-2 font-bold text-xs cursor-pointer ${genderInput === null
                     ? 'bg-ink text-paper border-ink'
                     : 'bg-surface text-muted border-line/40'
-                }`}
+                  }`}
               >
                 Belum Diatur
               </button>
             </div>
           </div>
+
+          {editingPlayer && (
+            <div className="flex flex-col gap-1.5 pt-1 border-t border-line/20">
+              <label className="text-sm font-bold uppercase tracking-wide">
+                Koreksi Jumlah Main Sesi Ini
+              </label>
+              <div className="flex items-center justify-between p-2.5 rounded-lg border-2 border-line/40 bg-paper">
+                <span className="text-xs text-muted">
+                  Ubah manual jika ada salah catat:
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={playCountInput <= 0}
+                    onClick={() => setPlayCountInput((c) => Math.max(0, c - 1))}
+                    className="w-9 h-9 rounded-lg border-2 border-line bg-surface text-ink font-black text-lg leading-none disabled:opacity-35 active:scale-95 cursor-pointer"
+                    aria-label="Kurangi jumlah main"
+                  >
+                    −
+                  </button>
+                  <span className="font-mono font-black text-base text-ink w-10 text-center">
+                    {playCountInput}x
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPlayCountInput((c) => c + 1)}
+                    className="w-9 h-9 rounded-lg border-2 border-line bg-surface text-ink font-black text-lg leading-none active:scale-95 cursor-pointer"
+                    aria-label="Tambah jumlah main"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="flex gap-2 pt-2">
             {editingPlayer && (
