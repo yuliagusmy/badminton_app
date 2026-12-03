@@ -27,8 +27,8 @@ export function TabQueue({ state, dispatch }: TabQueueProps) {
   const nextMatch = state.next_match
   const nextPlayers = nextMatch
     ? [...nextMatch.team_a, ...nextMatch.team_b]
-        .map((id) => playersMap.get(id))
-        .filter((p): p is Player => p !== undefined)
+      .map((id) => playersMap.get(id))
+      .filter((p): p is Player => p !== undefined)
     : []
 
   const handleStartSwap = (playerId: string) => {
@@ -80,7 +80,7 @@ export function TabQueue({ state, dispatch }: TabQueueProps) {
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-kok border border-line" />
             <h2 className="font-extrabold text-base font-display uppercase tracking-wide text-ink">
-              Next Match (Persiapan Lapangan)
+              4 Orang Berikutnya (Siap Masuk)
             </h2>
           </div>
           {nextMatch?.manual && (
@@ -282,11 +282,10 @@ export function TabQueue({ state, dispatch }: TabQueueProps) {
                     key={p.id}
                     type="button"
                     onClick={() => setSelectedQueuePlayerId(p.id)}
-                    className={`p-3 rounded-lg border-2 text-left flex items-center justify-between gap-2 transition-colors ${
-                      isSelected
+                    className={`p-3 rounded-lg border-2 text-left flex items-center justify-between gap-2 transition-colors ${isSelected
                         ? 'border-ink bg-ink text-paper'
                         : 'border-line/30 bg-surface text-ink hover:border-line'
-                    }`}
+                      }`}
                   >
                     <div className="flex items-center gap-2 truncate">
                       <GenderBadge gender={p.gender} />

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import {
   LayoutGrid,
   ListOrdered,
@@ -9,6 +9,7 @@ import {
   CloudOff,
   RefreshCw,
   WifiOff,
+  HelpCircle,
 } from 'lucide-react'
 import { useLocalStorageState } from './storage/useLocalStorageState'
 import { createInitialState, loadState, STORAGE_KEY } from './state/schema'
@@ -21,7 +22,9 @@ import { TabQueue } from './ui/tabs/TabQueue'
 import { TabRoster } from './ui/tabs/TabRoster'
 import { SheetSettings } from './ui/components/SheetSettings'
 import { ModalRoomSync } from './ui/components/ModalRoomSync'
+import { ModalHelpGuide } from './ui/components/ModalHelpGuide'
 import { ToastUndo } from './ui/components/ToastUndo'
+import { ToastFeedback, type FeedbackBanner } from './ui/components/ToastFeedback'
 
 type ActiveTab = 'courts' | 'queue' | 'roster'
 
@@ -84,9 +87,20 @@ export default function App() {
     return hasPresent ? 'courts' : 'roster'
   })
 
-  // Sheet Pengaturan & Modal Sync Multi-Admin
+  // Sheet Pengaturan, Sync Multi-Admin, Panduan Cepat, & Toast Status Hijau/Merah
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [syncOpen, setSyncOpen] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
+  const [feedback, setFeedback] = useState<FeedbackBanner | null>(null)
+  const feedbackTimerRef = useRef<number | null>(null)
+
+  const notify = useCallback((tone: 'success' | 'error', text: string) => {
+    setFeedback({ tone, text })
+    if (feedbackTimerRef.current) window.clearTimeout(feedbackTimerRef.current)
+    feedbackTimerRef.current = window.setTimeout(() => {
+      setFeedback(null)
+    }, 2600)
+  }, [])
 
   // Request Persistent Storage & WakeLock (termasuk re-acquire saat tab aktif kembali)
   useEffect(() => {
@@ -149,13 +163,12 @@ export default function App() {
           <button
             type="button"
             onClick={() => setSyncOpen(true)}
-            className={`h-9 px-2.5 rounded-lg border-2 text-xs font-bold flex items-center gap-1.5 active:translate-y-0.5 cursor-pointer ${
-              sync.roomCode
-                ? sync.status === 'offline' || sync.status === 'error'
-                  ? 'border-danger/60 bg-danger/10 text-danger'
-                  : 'border-court bg-court/10 text-court'
-                : 'border-line/30 bg-paper text-muted hover:border-line hover:text-ink'
-            }`}
+            className={`h-9 px-2.5 rounded-lg border-2 text-xs font-bold flex items-center gap-1.5 active:translate-y-0.5 cursor-pointer ${sync.roomCode
+              ? sync.status === 'offline' || sync.status === 'error'
+                ? 'border-danger/60 bg-danger/10 text-danger'
+                : 'border-court bg-court/10 text-court'
+              : 'border-line/30 bg-paper text-muted hover:border-line hover:text-ink'
+              }`}
             aria-label="Sinkronisasi Multi-Admin"
             title={sync.roomCode ? `Terhubung ke ruang ${sync.roomCode}` : 'Aktifkan Sync Multi-Admin'}
           >
@@ -185,6 +198,16 @@ export default function App() {
           >
             Hadir: <strong className="text-ink ml-1">{presentCount}</strong>/{totalCount}
           </span>
+
+          <button
+            type="button"
+            onClick={() => setHelpOpen(true)}
+            className="w-10 h-10 flex items-center justify-center rounded-lg border-2 border-line/30 bg-surface text-ink hover:border-line active:translate-y-0.5 cursor-pointer"
+            aria-label="Panduan Cara Pakai"
+            title="Cara Pakai Cepat (3 Langkah)"
+          >
+            <HelpCircle size={20} strokeWidth={2.2} />
+          </button>
 
           <button
             type="button"
@@ -236,13 +259,20 @@ export default function App() {
             state={state}
             dispatch={dispatchAction}
             onNavigateToQueue={() => setCurrentTab('queue')}
+            onNavigateToRoster={() => setCurrentTab('roster')}
+            onNotify={notify}
           />
         )}
         {currentTab === 'queue' && (
           <TabQueue state={state} dispatch={dispatchAction} />
         )}
         {currentTab === 'roster' && (
-          <TabRoster state={state} dispatch={dispatchAction} />
+          <TabRoster
+            state={state}
+            dispatch={dispatchAction}
+            onNavigateToCourts={() => setCurrentTab('courts')}
+            onNotify={notify}
+          />
         )}
       </main>
 
@@ -294,11 +324,19 @@ export default function App() {
         </button>
       </nav>
 
+      {/* TOAST FEEDBACK BERHASIL (HIJAU) / GAGAL (MERAH) */}
+      {feedback && (
+        <ToastFeedback feedback={feedback} onDismiss={() => setFeedback(null)} />
+      )}
+
       {/* TOAST UNDO BERBATAS WAKTU (10 DETIK) */}
       {state.undo && (
         <ToastUndo
           label={state.undo.label}
-          onUndo={() => dispatchAction({ type: 'UNDO', now: Date.now() })}
+          onUndo={() => {
+            dispatchAction({ type: 'UNDO', now: Date.now() })
+            notify('success', 'Aksi terakhir berhasil dibatalkan.')
+          }}
           onDismiss={() => dispatchAction({ type: 'UNDO_CLEAR' })}
         />
       )}
@@ -312,6 +350,7 @@ export default function App() {
         theme={theme}
         onToggleTheme={toggleTheme}
         onImport={handleImportJson}
+        onNotify={notify}
       />
 
       {/* MODAL SYNC MULTI-ADMIN */}
@@ -319,6 +358,12 @@ export default function App() {
         open={syncOpen}
         onClose={() => setSyncOpen(false)}
         sync={sync}
+      />
+
+      {/* MODAL PANDUAN CEPAT ADMIN BARU */}
+      <ModalHelpGuide
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
       />
     </div>
   )

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Calendar, Users, Trophy, Copy, Check, ChevronDown, ChevronUp, History, Trash2 } from 'lucide-react'
 import type { SessionHistoryEntry } from '../../state/types'
 import { ModalSheet } from './ModalSheet'
+import { ConfirmSheet } from './ConfirmSheet'
 
 interface ModalHistoryProps {
   open: boolean
@@ -13,6 +14,7 @@ interface ModalHistoryProps {
 export function ModalHistory({ open, onClose, history, onDelete }: ModalHistoryProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [copiedId, setCopiedId] = useState<string | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<SessionHistoryEntry | null>(null)
 
   const reversed = [...history].reverse()
 
@@ -118,16 +120,9 @@ export function ModalHistory({ open, onClose, history, onDelete }: ModalHistoryP
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation()
-                            if (
-                              !window.confirm(
-                                `Yakin ingin menghapus arsip sesi tanggal ${entry.date} (${entry.matches.length} match)?`,
-                              )
-                            ) {
-                              return
-                            }
-                            onDelete(entry.id)
+                            setDeleteTarget(entry)
                           }}
-                          className="w-9 h-9 rounded-lg border-2 border-danger/40 bg-surface text-danger hover:bg-danger/10 flex items-center justify-center active:scale-95 cursor-pointer"
+                          className="w-10 h-10 rounded-lg border-2 border-danger/50 bg-danger-soft text-danger hover:bg-danger hover:text-white flex items-center justify-center active:scale-95 cursor-pointer"
                           title="Hapus arsip sesi ini"
                           aria-label={`Hapus riwayat sesi ${entry.date}`}
                         >
@@ -182,6 +177,22 @@ export function ModalHistory({ open, onClose, history, onDelete }: ModalHistoryP
           </div>
         )}
       </div>
+
+      <ConfirmSheet
+        open={deleteTarget !== null}
+        title="Hapus Arsip Sesi?"
+        message={
+          deleteTarget
+            ? `Yakin ingin menghapus arsip sesi tanggal ${deleteTarget.date} (${deleteTarget.matches.length} match)?`
+            : ''
+        }
+        confirmLabel="Ya, Hapus Arsip"
+        onConfirm={() => {
+          if (deleteTarget && onDelete) onDelete(deleteTarget.id)
+          setDeleteTarget(null)
+        }}
+        onCancel={() => setDeleteTarget(null)}
+      />
     </ModalSheet>
   )
 }

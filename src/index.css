@@ -21,7 +21,14 @@
   --on-court: #ffffff;
   --kok: #c8f31d;
   --on-kok: #0e1116;
-  --danger: #b3261e;
+  --danger: #c62828;
+  --danger-soft: #fdecec;
+  --success: #15803d;
+  --success-soft: #e8f7ee;
+  --male: #2563eb;
+  --male-soft: #eff6ff;
+  --female: #db2777;
+  --female-soft: #fdf2f8;
   --line: #0e1116;
   color-scheme: light;
 }
@@ -35,7 +42,14 @@
   --on-court: #ffffff;
   --kok: #c8f31d;
   --on-kok: #0e1116;
-  --danger: #ff9b94;
+  --danger: #ff7b72;
+  --danger-soft: #3a1619;
+  --success: #3fb950;
+  --success-soft: #102a1a;
+  --male: #60a5fa;
+  --male-soft: #172554;
+  --female: #f472b6;
+  --female-soft: #500724;
   --line: #f5f3ec;
   color-scheme: dark;
 }
@@ -52,6 +66,13 @@
   --color-kok: var(--kok);
   --color-on-kok: var(--on-kok);
   --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-male: var(--male);
+  --color-male-soft: var(--male-soft);
+  --color-female: var(--female);
+  --color-female-soft: var(--female-soft);
   --color-line: var(--line);
   --radius-sm: 4px;
   --radius-lg: 8px;

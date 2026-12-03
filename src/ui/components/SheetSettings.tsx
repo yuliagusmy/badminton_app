@@ -11,6 +11,7 @@ import {
 import type { AppState, CourtId, CourtRule } from '../../state/types'
 import type { Action } from '../../state/reducer'
 import { ModalSheet } from '../components/ModalSheet'
+import { ConfirmSheet } from './ConfirmSheet'
 import { ModalHistory } from './ModalHistory'
 import { downloadText } from '../../storage/persist'
 import { serializeForExport } from '../../state/schema'
@@ -23,6 +24,7 @@ interface SheetSettingsProps {
   theme: 'light' | 'dark'
   onToggleTheme: () => void
   onImport: (json: string) => boolean
+  onNotify?: (tone: 'success' | 'error', text: string) => void
 }
 
 export function SheetSettings({
@@ -33,10 +35,12 @@ export function SheetSettings({
   theme,
   onToggleTheme,
   onImport,
+  onNotify,
 }: SheetSettingsProps) {
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const [importStatus, setImportStatus] = useState<string | null>(null)
+  const [importStatus, setImportStatus] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [confirmAction, setConfirmAction] = useState<'clear_matches' | 'reset_session' | null>(null)
 
   const courtCount = state.settings.court_count
 
@@ -44,13 +48,14 @@ export function SheetSettings({
     // Validasi apakah lapangan yang akan dinonaktifkan sedang terisi
     const willDisable = state.courts.slice(count)
     if (willDisable.some((c) => c.match)) {
-      alert('Tidak bisa mengurangi lapangan yang sedang ada pertandingan berlangsung.')
+      onNotify?.('error', 'Tidak bisa mengurangi lapangan yang sedang ada pertandingan.')
       return
     }
     dispatch({
       type: 'COURTS_CONFIG',
       court_count: count,
     })
+    onNotify?.('success', `Jumlah lapangan diubah jadi ${count}.`)
   }
 
   const handleRuleChange = (courtId: CourtId, rule: CourtRule) => {
@@ -60,27 +65,31 @@ export function SheetSettings({
     })
   }
 
-  const handleResetSession = () => {
-    if (
-      window.confirm(
-        'Yakin ingin me-reset sesi harian? Semua pemain akan diset Absen dan jatah main (play_count) kembali ke 0. Data sesi akan diarsipkan.'
-      )
-    ) {
-      const today = new Date().toISOString().slice(0, 10)
-      dispatch({
-        type: 'SESSION_RESET',
-        id: `sess_${Date.now()}`,
-        date: today,
-        now: Date.now(),
-      })
-      onClose()
-    }
+  const executeResetSession = () => {
+    const today = new Date().toISOString().slice(0, 10)
+    dispatch({
+      type: 'SESSION_RESET',
+      id: `sess_${Date.now()}`,
+      date: today,
+      now: Date.now(),
+    })
+    setConfirmAction(null)
+    onClose()
+    onNotify?.('success', 'Sesi harian direset & diarsipkan ke riwayat.')
+  }
+
+  const executeClearMatches = () => {
+    dispatch({ type: 'SESSION_CLEAR_MATCHES', now: Date.now() })
+    setConfirmAction(null)
+    onClose()
+    onNotify?.('success', 'Hitungan main diulang ke 0x (status Hadir tetap).')
   }
 
   const handleExport = () => {
     const json = serializeForExport(state)
     const today = new Date().toISOString().slice(0, 10)
     downloadText(`smashqueue_backup_${today}.json`, json)
+    onNotify?.('success', 'File cadangan JSON berhasil diunduh.')
   }
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -93,13 +102,15 @@ export function SheetSettings({
       if (typeof text === 'string') {
         const ok = onImport(text)
         if (ok) {
-          setImportStatus('Data berhasil diimpor!')
+          setImportStatus({ tone: 'success', text: '✓ Data berhasil diimpor!' })
+          onNotify?.('success', 'Data cadangan JSON berhasil diimpor.')
           setTimeout(() => {
             setImportStatus(null)
             onClose()
           }, 1200)
         } else {
-          setImportStatus('Gagal: Format JSON tidak valid untuk SmashQueue.')
+          setImportStatus({ tone: 'error', text: '✕ Gagal: Format JSON tidak valid untuk SmashQueue.' })
+          onNotify?.('error', 'Impor gagal: format JSON tidak valid.')
         }
       }
     }
@@ -208,7 +219,15 @@ export function SheetSettings({
             />
           </div>
           {importStatus && (
-            <p className="text-xs font-bold text-court">{importStatus}</p>
+            <p
+              className={`text-xs font-bold p-2 rounded-lg border ${
+                importStatus.tone === 'success'
+                  ? 'bg-success-soft text-success border-success/40'
+                  : 'bg-danger-soft text-danger border-danger/40'
+              }`}
+            >
+              {importStatus.text}
+            </p>
           )}
         </div>
 
@@ -240,24 +259,14 @@ export function SheetSettings({
         <div className="pt-2 border-t border-line/20 flex flex-col gap-2">
           <button
             type="button"
-            onClick={() => {
-              if (
-                !window.confirm(
-                  'Yakin ingin mengulang semua hitungan main jadi 0x dan menghapus riwayat pertandingan sesi ini? Status Hadir pemain tetap dipertahankan.',
-                )
-              ) {
-                return
-              }
-              dispatch({ type: 'SESSION_CLEAR_MATCHES', now: Date.now() })
-              onClose()
-            }}
+            onClick={() => setConfirmAction('clear_matches')}
             className="w-full h-11 rounded-lg border-2 border-line bg-paper text-ink font-bold text-xs flex items-center justify-center gap-2 hover:bg-surface active:translate-y-0.5 cursor-pointer"
           >
             <RotateCcw size={16} strokeWidth={2.5} />
             <span>Ulang Hitungan Main ke 0x (Hapus Tes)</span>
           </button>
           <p className="text-[11px] text-muted text-center">
-            Mengosongkan riwayat match & jatah main jadi 0x tanpa menghapus absensi hadir dan tanpa menyimpan arsip.
+            Mengosongkan riwayat match &amp; jatah main jadi 0x tanpa menghapus absensi hadir dan tanpa menyimpan arsip.
           </p>
         </div>
 
@@ -265,14 +274,14 @@ export function SheetSettings({
         <div className="pt-2 border-t border-line/20 flex flex-col gap-2">
           <button
             type="button"
-            onClick={handleResetSession}
-            className="w-full h-12 rounded-lg border-2 border-danger text-danger font-bold text-sm flex items-center justify-center gap-2 hover:bg-danger/10 active:translate-y-0.5 cursor-pointer"
+            onClick={() => setConfirmAction('reset_session')}
+            className="w-full h-12 rounded-lg border-2 border-danger bg-danger-soft text-danger font-bold text-sm flex items-center justify-center gap-2 hover:bg-danger hover:text-white active:translate-y-0.5 cursor-pointer"
           >
             <RotateCcw size={18} strokeWidth={2.5} />
             <span>Reset Sesi Harian</span>
           </button>
           <p className="text-[11px] text-muted text-center">
-            Pemain tetap ada di daftar, status kehadiran & jatah main kembali ke 0 (diarsipkan ke riwayat).
+            Pemain tetap ada di daftar, status kehadiran &amp; jatah main kembali ke 0 (diarsipkan ke riwayat).
           </p>
         </div>
       </div>
@@ -282,7 +291,29 @@ export function SheetSettings({
         open={historyOpen}
         onClose={() => setHistoryOpen(false)}
         history={state.session_history}
-        onDelete={(id) => dispatch({ type: 'HISTORY_DELETE', id, now: Date.now() })}
+        onDelete={(id) => {
+          dispatch({ type: 'HISTORY_DELETE', id, now: Date.now() })
+          onNotify?.('success', 'Arsip sesi berhasil dihapus.')
+        }}
+      />
+
+      {/* Konfirmasi Ramah Jempol */}
+      <ConfirmSheet
+        open={confirmAction === 'clear_matches'}
+        title="Ulang Hitungan Main ke 0x?"
+        message="Semua riwayat pertandingan sesi ini akan dihapus dan jumlah main semua pemain kembali ke 0x. Status Hadir pemain tetap aman."
+        confirmLabel="Ya, Ulang ke 0x"
+        onConfirm={executeClearMatches}
+        onCancel={() => setConfirmAction(null)}
+      />
+
+      <ConfirmSheet
+        open={confirmAction === 'reset_session'}
+        title="Reset Sesi Harian?"
+        message="Semua pemain akan diubah menjadi Belum Absen dan jatah main kembali ke 0x. Rekap sesi hari ini akan disimpan ke Riwayat Sesi."
+        confirmLabel="Ya, Reset & Arsipkan"
+        onConfirm={executeResetSession}
+        onCancel={() => setConfirmAction(null)}
       />
     </ModalSheet>
   )

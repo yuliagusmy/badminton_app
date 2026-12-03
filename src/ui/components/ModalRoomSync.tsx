@@ -12,6 +12,7 @@ import {
   WifiOff,
 } from 'lucide-react'
 import { ModalSheet } from './ModalSheet'
+import { ConfirmSheet } from './ConfirmSheet'
 import { normalizeRoomCode } from '../../sync/types'
 import type { RoomSyncControls } from '../../sync/useRoomSync'
 
@@ -25,6 +26,7 @@ export function ModalRoomSync({ open, onClose, sync }: ModalRoomSyncProps) {
   const [joinCode, setJoinCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [copiedType, setCopiedType] = useState<'code' | 'link' | null>(null)
+  const [confirmLeave, setConfirmLeave] = useState(false)
 
   const shareUrl = sync.roomCode
     ? `${window.location.origin}/?room=${sync.roomCode}`
@@ -58,13 +60,7 @@ export function ModalRoomSync({ open, onClose, sync }: ModalRoomSyncProps) {
   }
 
   const handleLeave = () => {
-    if (
-      window.confirm(
-        'Keluar dari sinkronisasi ruang ini? Data terakhir tetap aman tersimpan di HP ini, tapi perubahan selanjutnya tidak lagi tersinkron ke HP admin lain.',
-      )
-    ) {
-      sync.leaveRoom()
-    }
+    setConfirmLeave(true)
   }
 
   return (
@@ -87,12 +83,24 @@ export function ModalRoomSync({ open, onClose, sync }: ModalRoomSyncProps) {
         {sync.roomCode ? (
           /* STATE: SUDAH TERHUBUNG KE RUANG */
           <div className="flex flex-col gap-4">
-            <div className="p-4 rounded-xl border-2 border-court bg-court/10 flex flex-col items-center gap-2 text-center">
-              <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-court">
+            <div
+              className={`p-4 rounded-xl border-2 flex flex-col items-center gap-2 text-center ${
+                sync.status === 'offline' || sync.status === 'error'
+                  ? 'border-danger bg-danger-soft'
+                  : 'border-success bg-success-soft'
+              }`}
+            >
+              <div
+                className={`flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider ${
+                  sync.status === 'offline' || sync.status === 'error'
+                    ? 'text-danger'
+                    : 'text-success'
+                }`}
+              >
                 {sync.status === 'offline' ? (
                   <>
                     <WifiOff size={15} />
-                    <span>Offline — Menunggu Sinyal</span>
+                    <span>✕ Offline — Menunggu Sinyal</span>
                   </>
                 ) : sync.status === 'syncing' ? (
                   <>
@@ -102,7 +110,7 @@ export function ModalRoomSync({ open, onClose, sync }: ModalRoomSyncProps) {
                 ) : (
                   <>
                     <Cloud size={15} />
-                    <span>Terhubung Live (Rev #{sync.revision})</span>
+                    <span>✓ Terhubung Live (Rev #{sync.revision})</span>
                   </>
                 )}
               </div>
@@ -234,6 +242,18 @@ export function ModalRoomSync({ open, onClose, sync }: ModalRoomSyncProps) {
           </div>
         )}
       </div>
+
+      <ConfirmSheet
+        open={confirmLeave}
+        title="Putuskan Sinkronisasi?"
+        message="Data terakhir tetap aman tersimpan di HP ini, tetapi perubahan selanjutnya tidak lagi tersinkron ke HP admin lain."
+        confirmLabel="Ya, Putuskan"
+        onConfirm={() => {
+          sync.leaveRoom()
+          setConfirmLeave(false)
+        }}
+        onCancel={() => setConfirmLeave(false)}
+      />
     </ModalSheet>
   )
 }

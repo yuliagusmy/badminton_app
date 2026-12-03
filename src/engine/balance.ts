@@ -36,19 +36,19 @@ export function bestSplit(
 
   const xdOptions = requireXd
     ? allOptions.filter(([a1, a2, b1, b2]) => {
-        const gA1 = s[a1].gender
-        const gA2 = s[a2].gender
-        const gB1 = s[b1].gender
-        const gB2 = s[b2].gender
-        return (
-          (gA1 === 'M' || gA1 === 'F') &&
-          (gA2 === 'M' || gA2 === 'F') &&
-          gA1 !== gA2 &&
-          (gB1 === 'M' || gB1 === 'F') &&
-          (gB2 === 'M' || gB2 === 'F') &&
-          gB1 !== gB2
-        )
-      })
+      const gA1 = s[a1].gender
+      const gA2 = s[a2].gender
+      const gB1 = s[b1].gender
+      const gB2 = s[b2].gender
+      return (
+        (gA1 === 'M' || gA1 === 'F') &&
+        (gA2 === 'M' || gA2 === 'F') &&
+        gA1 !== gA2 &&
+        (gB1 === 'M' || gB1 === 'F') &&
+        (gB2 === 'M' || gB2 === 'F') &&
+        gB1 !== gB2
+      )
+    })
     : []
 
   const options = xdOptions.length > 0 ? xdOptions : allOptions
